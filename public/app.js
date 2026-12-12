@@ -13,6 +13,7 @@ const DEFAULT_STATE = {
   waterAmount: "",
   rateMode: "ceil",
   manualRate: "",
+  cycleDays: 30,
   rooms: [
     { id: "room_1", name: "", prevMeter: "", currMeter: "", tenants: [""] }
   ],
@@ -29,6 +30,7 @@ const SAMPLE_REFERENCE_STATE = {
   waterAmount: 7.0,
   rateMode: "ceil",
   manualRate: 0.33,
+  cycleDays: 30,
   rooms: [
     { id: "room_1", name: "Master", prevMeter: 5574, currMeter: 5774, tenants: ["Bryan", "Lim"] },
     { id: "room_2", name: "Middle", prevMeter: 4693, currMeter: 4693, tenants: ["Eric"] },
@@ -59,6 +61,8 @@ const elElectricAmount = document.getElementById("electricAmount");
 const elPrevBalance = document.getElementById("prevBalance");
 const elTotalKwh = document.getElementById("totalKwh");
 const elWaterAmount = document.getElementById("waterAmount");
+const elCycleDays = document.getElementById("cycleDays");
+const elWarningsPanel = document.getElementById("warningsPanel");
 const elRateMode = document.getElementById("rateMode");
 const elManualRate = document.getElementById("manualRate");
 const elManualRateGroup = document.getElementById("manualRateGroup");
@@ -145,12 +149,26 @@ function normalizeState(state) {
         r.tenants = [""];
       }
       if (r.tenants.length === 0) r.tenants = [""];
+      syncAdjustArray(r);
+      if (r.vacantPolicy !== "landlord") r.vacantPolicy = "shared";
+      r.meterReplaced = !!r.meterReplaced;
     });
   }
+  if (!UtilityEngine.hasVal(state.cycleDays)) state.cycleDays = UtilityEngine.DEFAULT_CYCLE_DAYS;
   if (!state.tenantMeta || typeof state.tenantMeta !== "object") {
     state.tenantMeta = {};
   }
   return state;
+}
+
+// Per-tenant adjustments live in room.adjust[], parallel to room.tenants[].
+function syncAdjustArray(room) {
+  if (!Array.isArray(room.adjust)) room.adjust = [];
+  room.adjust = room.tenants.map((_, i) => Object.assign(UtilityEngine.emptyAdjust(), room.adjust[i] || {}));
+}
+
+function hasActiveAdjust(adj) {
+  return !!adj && (UtilityEngine.hasVal(adj.days) || adj.waterExempt || (UtilityEngine.hasVal(adj.extra) && parseFloat(adj.extra) !== 0));
 }
 
 function getTenantMeta(name) {
@@ -219,6 +237,7 @@ function bindFormInputs() {
   elPrevBalance.value = (appState.prevBalance !== null && appState.prevBalance !== undefined) ? appState.prevBalance : "";
   elTotalKwh.value = (appState.totalKwh !== null && appState.totalKwh !== undefined) ? appState.totalKwh : "";
   elWaterAmount.value = (appState.waterAmount !== null && appState.waterAmount !== undefined) ? appState.waterAmount : "";
+  if (elCycleDays) elCycleDays.value = UtilityEngine.hasVal(appState.cycleDays) ? appState.cycleDays : UtilityEngine.DEFAULT_CYCLE_DAYS;
   elRateMode.value = appState.rateMode || "ceil";
   elManualRate.value = (appState.manualRate !== null && appState.manualRate !== undefined) ? appState.manualRate : "";
   syncStrategyButtons(appState.rateMode || "ceil");
@@ -245,7 +264,7 @@ function syncStrategyButtons(mode) {
 function attachEventListeners() {
   const inputs = [
     elElectricDate, elWaterStartDate, elWaterEndDate,
-    elElectricAmount, elPrevBalance, elTotalKwh, elWaterAmount, elManualRate
+    elElectricAmount, elPrevBalance, elTotalKwh, elWaterAmount, elManualRate, elCycleDays
   ];
 
   inputs.forEach(input => {
@@ -372,7 +391,10 @@ function addNewRoom() {
     name: "",
     prevMeter: "",
     currMeter: "",
-    tenants: [""]
+    tenants: [""],
+    adjust: [UtilityEngine.emptyAdjust()],
+    vacantPolicy: "shared",
+    meterReplaced: false
   });
   renderRooms();
   saveInputState();
@@ -398,6 +420,7 @@ function saveInputState() {
   appState.prevBalance = elPrevBalance.value !== "" ? parseFloat(elPrevBalance.value) : "";
   appState.totalKwh = elTotalKwh.value !== "" ? parseFloat(elTotalKwh.value) : "";
   appState.waterAmount = elWaterAmount.value !== "" ? parseFloat(elWaterAmount.value) : "";
+  if (elCycleDays) appState.cycleDays = elCycleDays.value !== "" ? parseInt(elCycleDays.value, 10) : "";
   appState.rateMode = elRateMode.value;
   appState.manualRate = elManualRate.value !== "" ? parseFloat(elManualRate.value) : "";
 
@@ -418,33 +441,82 @@ function loadSavedState() {
 }
 
 // --- Room Rendering (Page 1) ---
+// Tenant adjustment panels the user has expanded (not persisted).
+const openAdjustPanels = new Set();
+
+function meterVal(v) {
+  return (v !== "" && v !== null && v !== undefined) ? v : "";
+}
+
+function adjustSummaryText(adj, cycleDays) {
+  if (!hasActiveAdjust(adj)) return "";
+  const parts = [];
+  if (UtilityEngine.hasVal(adj.days)) parts.push(`${parseFloat(adj.days)}/${cycleDays} days`);
+  if (adj.waterExempt) parts.push("no water");
+  if (UtilityEngine.hasVal(adj.extra) && parseFloat(adj.extra) !== 0) {
+    const x = parseFloat(adj.extra);
+    parts.push(`${x > 0 ? "+" : "−"}RM ${Math.abs(x).toFixed(2)}`);
+  }
+  return parts.join(" · ");
+}
+
 function renderRooms() {
   elRoomsContainer.innerHTML = "";
   const sampleNames = ["Master", "Middle", "Small", "Studio", "Room 5"];
   const sampleTenants = ["Bryan", "Lim", "Eric", "Honger", "Alex"];
+  const cycleDays = Math.max(1, parseInt(appState.cycleDays, 10) || UtilityEngine.DEFAULT_CYCLE_DAYS);
 
   appState.rooms.forEach((room, roomIndex) => {
+    syncAdjustArray(room);
     const roomEl = document.createElement("div");
     roomEl.className = "p-4 rounded-xl bg-surface-container-low border border-outline-variant space-y-3 transition-all";
 
-    const prevVal = parseFloat(room.prevMeter) || 0;
-    const currVal = parseFloat(room.currMeter) || 0;
-    const kwhUsed = Math.max(0, currVal - prevVal);
+    const kwhUsed = UtilityEngine.roomUsage(room).kwh;
 
     const tenantInputsHtml = room.tenants.map((tName, tIndex) => {
       const placeholderTenant = sampleTenants[tIndex % sampleTenants.length] || `Tenant ${tIndex + 1}`;
+      const adj = room.adjust[tIndex];
+      const panelKey = `${room.id}:${tIndex}`;
+      const open = openAdjustPanels.has(panelKey);
+      const summary = adjustSummaryText(adj, cycleDays);
       return `
-        <div class="flex items-center gap-1.5 tenant-input-row" data-tindex="${tIndex}">
-          <div class="relative flex-1">
-            <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 top-2">person</span>
-            <input type="text" class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-outline-variant text-xs font-medium tenant-name-input focus:outline-none focus:ring-2 focus:ring-primary" value="${escapeHtml(tName || '')}" placeholder="e.g. ${placeholderTenant}" />
+        <div class="tenant-input-row flex flex-col gap-1.5" data-tindex="${tIndex}">
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 top-2">person</span>
+              <input type="text" class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-outline-variant text-xs font-medium tenant-name-input focus:outline-none focus:ring-2 focus:ring-primary" value="${escapeHtml(tName || '')}" placeholder="e.g. ${placeholderTenant}" />
+            </div>
+            <button type="button" class="btn-toggle-adjust inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-semibold ${summary ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-white border-outline-variant text-on-surface-variant hover:text-primary-dark'}" title="Partial stay, water exemption, extra charge or credit" aria-expanded="${open}">
+              <span class="material-symbols-outlined text-[16px]">tune</span>
+              <span class="adjust-summary">${summary ? escapeHtml(summary) : 'Adjust'}</span>
+            </button>
+            ${room.tenants.length > 1 ? `<button type="button" class="px-2 py-1.5 rounded-lg bg-white border border-error-container text-error hover:bg-error-container text-xs btn-remove-tenant" title="Remove Tenant"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
           </div>
-          ${room.tenants.length > 1 ? `<button type="button" class="px-2 py-1.5 rounded-lg bg-white border border-error-container text-error hover:bg-error-container text-xs btn-remove-tenant" title="Remove Tenant"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
+          <div class="adjust-panel ${open ? '' : 'hidden'} grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-white border border-dashed border-outline-variant">
+            <div>
+              <label class="block text-[10px] font-semibold text-on-surface-variant mb-0.5">Days stayed</label>
+              <input type="number" min="0" max="${cycleDays}" step="1" class="w-full px-2 py-1 rounded-md bg-surface-container-low border border-outline-variant font-mono text-xs adjust-input" data-adjust="days" value="${escapeHtml(meterVal(adj.days))}" placeholder="${cycleDays} (full)" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-on-surface-variant mb-0.5">Extra / credit (RM)</label>
+              <input type="number" step="0.01" class="w-full px-2 py-1 rounded-md bg-surface-container-low border border-outline-variant font-mono text-xs adjust-input" data-adjust="extra" value="${escapeHtml(meterVal(adj.extra))}" placeholder="+5 or -5" />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-[10px] font-semibold text-on-surface-variant mb-0.5">Reason</label>
+              <input type="text" class="w-full px-2 py-1 rounded-md bg-surface-container-low border border-outline-variant text-xs adjust-input" data-adjust="note" value="${escapeHtml(adj.note || '')}" placeholder="e.g. own fridge" />
+            </div>
+            <label class="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant self-end pb-1 cursor-pointer">
+              <input type="checkbox" class="adjust-input accent-primary" data-adjust="waterExempt" ${adj.waterExempt ? 'checked' : ''} />
+              Exempt from water
+            </label>
+            <p class="col-span-2 sm:col-span-4 text-[10px] text-on-surface-variant leading-snug">Days stayed scales this tenant's common, water and room AC share. Extras (+) and credits (−) are balanced against everyone's common share, so the house still collects the full bill.</p>
+          </div>
         </div>
       `;
     }).join("");
 
     const placeholderRoomName = sampleNames[roomIndex % sampleNames.length] || `Room ${roomIndex + 1}`;
+    const hasNamedTenant = room.tenants.some(t => String(t || "").trim());
 
     roomEl.innerHTML = `
       <div class="flex items-center justify-between gap-2">
@@ -458,16 +530,43 @@ function renderRooms() {
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-[11px] font-semibold text-on-surface-variant mb-1">Previous Meter (kWh)</label>
-          <input type="number" step="1" class="w-full px-3 py-1.5 rounded-lg bg-white border border-outline-variant font-mono text-xs font-semibold room-meter-input" value="${(room.prevMeter !== '' && room.prevMeter !== null && room.prevMeter !== undefined) ? room.prevMeter : ''}" placeholder="0" data-field="prevMeter" />
+          <input type="number" step="1" class="w-full px-3 py-1.5 rounded-lg bg-white border border-outline-variant font-mono text-xs font-semibold room-meter-input" value="${meterVal(room.prevMeter)}" placeholder="0" data-field="prevMeter" />
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-on-surface-variant mb-1">Current Meter (kWh)</label>
-          <input type="number" step="1" class="w-full px-3 py-1.5 rounded-lg bg-white border border-outline-variant font-mono text-xs font-bold text-primary room-meter-input" value="${(room.currMeter !== '' && room.currMeter !== null && room.currMeter !== undefined) ? room.currMeter : ''}" placeholder="0" data-field="currMeter" />
+          <label class="block text-[11px] font-semibold text-on-surface-variant mb-1 curr-meter-label">${room.meterReplaced ? 'New Meter Current (kWh)' : 'Current Meter (kWh)'}</label>
+          <input type="number" step="1" class="w-full px-3 py-1.5 rounded-lg bg-white border border-outline-variant font-mono text-xs font-bold text-primary room-meter-input" value="${meterVal(room.currMeter)}" placeholder="0" data-field="currMeter" />
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-on-surface-variant mb-1">Net Room AC Usage</label>
           <div class="px-3 py-1.5 rounded-lg bg-primary-fixed border border-outline-variant font-mono text-xs font-bold text-primary-dark text-center room-kwh-badge">${kwhUsed.toFixed(0)} kWh</div>
         </div>
+      </div>
+
+      <div class="space-y-2">
+        <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant cursor-pointer">
+          <input type="checkbox" class="accent-primary room-replaced-toggle" ${room.meterReplaced ? 'checked' : ''} />
+          Meter replaced or reset this cycle
+        </label>
+        <div class="meter-replaced-fields ${room.meterReplaced ? '' : 'hidden'} grid grid-cols-1 sm:grid-cols-2 gap-3 p-2.5 rounded-lg bg-white border border-dashed border-outline-variant">
+          <div>
+            <label class="block text-[10px] font-semibold text-on-surface-variant mb-0.5">Old meter final reading</label>
+            <input type="number" step="1" class="w-full px-2 py-1 rounded-md bg-surface-container-low border border-outline-variant font-mono text-xs room-meter-input" value="${meterVal(room.oldMeterFinal)}" placeholder="Reading when removed" data-field="oldMeterFinal" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-on-surface-variant mb-0.5">New meter starting reading</label>
+            <input type="number" step="1" class="w-full px-2 py-1 rounded-md bg-surface-container-low border border-outline-variant font-mono text-xs room-meter-input" value="${meterVal(room.newMeterStart)}" placeholder="0" data-field="newMeterStart" />
+          </div>
+          <p class="sm:col-span-2 text-[10px] text-on-surface-variant">Usage = (old final − previous) + (new current − new start).</p>
+        </div>
+      </div>
+
+      <div class="vacant-policy ${hasNamedTenant ? 'hidden' : ''} flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-900">
+        <span class="material-symbols-outlined text-[16px]">door_open</span>
+        <span class="font-semibold">Vacant room. Its AC cost is paid by:</span>
+        <select class="px-2 py-1 rounded-md bg-white border border-amber-300 text-[11px] font-semibold room-vacant-policy">
+          <option value="shared" ${room.vacantPolicy !== 'landlord' ? 'selected' : ''}>Everyone (added to common)</option>
+          <option value="landlord" ${room.vacantPolicy === 'landlord' ? 'selected' : ''}>Landlord</option>
+        </select>
       </div>
 
       <div class="pt-2 border-t border-outline-variant">
@@ -483,23 +582,40 @@ function renderRooms() {
       </div>
     `;
 
+    const refreshKwhBadge = () => {
+      const badge = roomEl.querySelector(".room-kwh-badge");
+      if (badge) badge.textContent = `${UtilityEngine.roomUsage(room).kwh.toFixed(0)} kWh`;
+    };
+
     // Bind Room Inputs
     roomEl.querySelectorAll(".room-meter-input, .room-name-input").forEach(input => {
       input.addEventListener("input", (e) => {
         const field = e.target.dataset.field;
         const val = e.target.value;
-        if (field === "prevMeter" || field === "currMeter") {
-          room[field] = val !== "" ? parseFloat(val) : "";
-          const badge = roomEl.querySelector(".room-kwh-badge");
-          const p = parseFloat(room.prevMeter) || 0;
-          const c = parseFloat(room.currMeter) || 0;
-          if (badge) badge.textContent = `${Math.max(0, c - p).toFixed(0)} kWh`;
-        } else {
+        if (field === "name") {
           room[field] = val;
+        } else {
+          room[field] = val !== "" ? parseFloat(val) : "";
+          refreshKwhBadge();
         }
         saveInputState();
         recalculate();
       });
+    });
+
+    roomEl.querySelector(".room-replaced-toggle").addEventListener("change", (e) => {
+      room.meterReplaced = e.target.checked;
+      roomEl.querySelector(".meter-replaced-fields").classList.toggle("hidden", !room.meterReplaced);
+      roomEl.querySelector(".curr-meter-label").textContent = room.meterReplaced ? "New Meter Current (kWh)" : "Current Meter (kWh)";
+      refreshKwhBadge();
+      saveInputState();
+      recalculate();
+    });
+
+    roomEl.querySelector(".room-vacant-policy").addEventListener("change", (e) => {
+      room.vacantPolicy = e.target.value === "landlord" ? "landlord" : "shared";
+      saveInputState();
+      recalculate();
     });
 
     const removeRoomBtn = roomEl.querySelector(".btn-remove-room");
@@ -514,6 +630,7 @@ function renderRooms() {
 
     roomEl.querySelector(".btn-add-tenant").addEventListener("click", () => {
       room.tenants.push("");
+      room.adjust.push(UtilityEngine.emptyAdjust());
       renderRooms();
       saveInputState();
       recalculate();
@@ -521,15 +638,51 @@ function renderRooms() {
 
     roomEl.querySelectorAll(".tenant-input-row").forEach(row => {
       const tIdx = parseInt(row.dataset.tindex, 10);
+      const panelKey = `${room.id}:${tIdx}`;
+
       row.querySelector(".tenant-name-input").addEventListener("input", (e) => {
         room.tenants[tIdx] = e.target.value;
+        roomEl.querySelector(".vacant-policy").classList.toggle("hidden", room.tenants.some(t => String(t || "").trim()));
         saveInputState();
         recalculate();
       });
+
+      row.querySelector(".btn-toggle-adjust").addEventListener("click", (e) => {
+        const panel = row.querySelector(".adjust-panel");
+        const nowOpen = panel.classList.toggle("hidden") === false;
+        if (nowOpen) openAdjustPanels.add(panelKey); else openAdjustPanels.delete(panelKey);
+        e.currentTarget.setAttribute("aria-expanded", String(nowOpen));
+      });
+
+      row.querySelectorAll(".adjust-input").forEach(inp => {
+        const evt = inp.type === "checkbox" ? "change" : "input";
+        inp.addEventListener(evt, (e) => {
+          const key = e.target.dataset.adjust;
+          const adj = room.adjust[tIdx];
+          if (key === "waterExempt") adj.waterExempt = e.target.checked;
+          else if (key === "note") adj.note = e.target.value;
+          else adj[key] = e.target.value !== "" ? parseFloat(e.target.value) : "";
+
+          const summary = adjustSummaryText(adj, cycleDays);
+          const btn = row.querySelector(".btn-toggle-adjust");
+          btn.querySelector(".adjust-summary").textContent = summary || "Adjust";
+          btn.classList.toggle("bg-amber-50", !!summary);
+          btn.classList.toggle("border-amber-300", !!summary);
+          btn.classList.toggle("text-amber-900", !!summary);
+          btn.classList.toggle("bg-white", !summary);
+          btn.classList.toggle("border-outline-variant", !summary);
+          btn.classList.toggle("text-on-surface-variant", !summary);
+          saveInputState();
+          recalculate();
+        });
+      });
+
       const remBtn = row.querySelector(".btn-remove-tenant");
       if (remBtn) {
         remBtn.addEventListener("click", () => {
           room.tenants.splice(tIdx, 1);
+          room.adjust.splice(tIdx, 1);
+          openAdjustPanels.clear();
           renderRooms();
           saveInputState();
           recalculate();
@@ -541,94 +694,60 @@ function renderRooms() {
   });
 }
 
-// --- Core Calculation Engine ---
-function recalculate() {
-  const electricAmount = parseFloat(elElectricAmount.value) || 0;
-  const prevBalance = parseFloat(elPrevBalance.value) || 0;
-  const totalKwh = parseFloat(elTotalKwh.value) || 0;
-  const waterAmount = parseFloat(elWaterAmount.value) || 0;
-  const rateMode = elRateMode.value || "ceil";
-  const manualRate = parseFloat(elManualRate.value) || 0;
-
-  // 1. Effective Unit Rate
-  const netElectric = Math.max(0, electricAmount - prevBalance);
-  const rawRate = totalKwh > 0 ? netElectric / totalKwh : 0;
-
-  let unitRate = 0;
-  if (rateMode === "manual") {
-    unitRate = manualRate;
-  } else if (rateMode === "exact") {
-    unitRate = rawRate;
-  } else {
-    unitRate = Math.ceil(rawRate * 100) / 100;
+// --- Core Calculation Engine (see engine.js) ---
+function renderWarnings(warnings) {
+  if (!elWarningsPanel) return;
+  if (!warnings || warnings.length === 0) {
+    elWarningsPanel.classList.add("hidden");
+    elWarningsPanel.innerHTML = "";
+    return;
   }
+  const styles = {
+    error: { box: "bg-error-container border-error text-on-error-container", icon: "error" },
+    warn: { box: "bg-amber-50 border-amber-300 text-amber-900", icon: "warning" },
+    info: { box: "bg-primary-fixed border-outline-variant text-primary-dark", icon: "info" }
+  };
+  elWarningsPanel.classList.remove("hidden");
+  elWarningsPanel.innerHTML = warnings.map(w => {
+    const st = styles[w.level] || styles.info;
+    return `<div class="flex items-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-medium ${st.box}" role="${w.level === 'info' ? 'status' : 'alert'}">
+      <span class="material-symbols-outlined text-[18px] shrink-0">${st.icon}</span>
+      <span>${escapeHtml(w.text)}</span>
+    </div>`;
+  }).join("");
+}
 
-  // 2. Parse Rooms & Tenants
-  let totalHeadcount = 0;
-  let totalRoomKwh = 0;
-  const roomCalculations = [];
+function formatSignedRm(n) {
+  return `${n < 0 ? "−" : "+"}RM ${Math.abs(n).toFixed(2)}`;
+}
 
-  appState.rooms.forEach((r, idx) => {
-    const p = (r.prevMeter !== "" && r.prevMeter !== null && r.prevMeter !== undefined) ? parseFloat(r.prevMeter) : 0;
-    const c = (r.currMeter !== "" && r.currMeter !== null && r.currMeter !== undefined) ? parseFloat(r.currMeter) : 0;
-    const kwh = Math.max(0, c - p);
-    totalRoomKwh += kwh;
+function tenantNoteText(t, cycleDays) {
+  if (t.isLandlord) return t.extraNote;
+  const parts = [];
+  if (t.partial) parts.push(`${t.days}/${cycleDays} days`);
+  if (t.waterExempt) parts.push("no water");
+  if (t.extra !== 0) parts.push(`${t.extra > 0 ? "+" : "−"}RM ${Math.abs(t.extra).toFixed(2)}${t.extraNote ? " " + t.extraNote : ""}`);
+  return parts.join(" · ");
+}
 
-    const validTenants = Array.isArray(r.tenants)
-      ? r.tenants.map(t => String(t || "").trim()).filter(Boolean)
-      : [];
-    const tenantCount = validTenants.length > 0 ? validTenants.length : 1;
-    totalHeadcount += validTenants.length;
-
-    const roomCost = kwh * unitRate;
-    const perTenantAc = tenantCount > 0 ? roomCost / tenantCount : 0;
-
-    roomCalculations.push({
-      id: r.id,
-      name: (r.name && r.name.trim()) ? r.name.trim() : `Room ${idx + 1}`,
-      prevMeter: p,
-      currMeter: c,
-      kwh,
-      roomCost,
-      tenantCount,
-      tenants: validTenants.length > 0 ? validTenants : ["(No Tenant)"],
-      perTenantAc
-    });
+function recalculate() {
+  // Read the live form values so the engine sees exactly what's on screen.
+  const stateForCalc = Object.assign({}, appState, {
+    electricAmount: elElectricAmount.value,
+    prevBalance: elPrevBalance.value,
+    totalKwh: elTotalKwh.value,
+    waterAmount: elWaterAmount.value,
+    rateMode: elRateMode.value || "ceil",
+    manualRate: elManualRate.value,
+    cycleDays: elCycleDays ? elCycleDays.value : appState.cycleDays
   });
-
-  if (totalHeadcount === 0) totalHeadcount = 1;
-
-  // 3. Common Area & Water Equal Split
-  const commonKwh = Math.max(0, totalKwh - totalRoomKwh);
-  const commonCostPerPerson = totalHeadcount > 0 ? (commonKwh * unitRate) / totalHeadcount : 0;
-  const waterCostPerPerson = totalHeadcount > 0 ? waterAmount / totalHeadcount : 0;
-
-  const tenantRows = [];
-  roomCalculations.forEach(r => {
-    r.tenants.forEach(tName => {
-      const common = commonCostPerPerson;
-      const roomAc = r.perTenantAc;
-      const water = waterCostPerPerson;
-      const total = common + roomAc + water;
-      const meta = getTenantMeta(tName);
-
-      tenantRows.push({
-        tenant: tName,
-        room: r.name,
-        roomPax: r.tenants.length,
-        roomKwhShare: r.kwh / r.tenants.length,
-        common,
-        roomAc,
-        water,
-        total,
-        paid: !!meta.paid
-      });
-    });
-  });
-
-  const totalCollected = tenantRows.reduce((sum, t) => sum + round2(t.total), 0);
-  const actualPayable = electricAmount + waterAmount;
-  const nextMonthBalance = Math.max(0, totalCollected - actualPayable);
+  const result = UtilityEngine.computeSplit(stateForCalc);
+  const {
+    electricAmount, prevBalance, totalKwh, waterAmount, rateMode, cycleDays,
+    netElectric, rawRate, unitRate, commonKwh, commonCostPerPerson, waterCostPerPerson,
+    totalHeadcount, roomCalculations, totalCollected, actualPayable, nextMonthBalance
+  } = result;
+  const tenantRows = result.tenantRows.map(t => Object.assign(t, { paid: !!getTenantMeta(t.tenant).paid }));
 
   const electricFormattedDate = formatElectricDate(elElectricDate ? elElectricDate.value : "");
   const waterFormattedPeriod = formatWaterPeriod(
@@ -636,22 +755,31 @@ function recalculate() {
     elWaterEndDate ? elWaterEndDate.value : ""
   );
 
+  renderWarnings(result.warnings);
+
   // 4. Update Top KPIs & Page 1 Displays
   const rateDecimals = rateMode === "exact" ? 4 : 2;
+  const paxLabel = result.anyPartial ? `${totalHeadcount} Occupants (${result.totalWeight.toFixed(2)} full shares)` : `${totalHeadcount} Occupants`;
   if (elDispCycleHeader) elDispCycleHeader.textContent = `Billing Cycle: ${electricFormattedDate}`;
-  if (elDispHeaderOccupancyPill) elDispHeaderOccupancyPill.innerHTML = `<span class="material-symbols-outlined text-[15px] text-primary">home</span> ${roomCalculations.length} Rooms • ${totalHeadcount} Occupants`;
+  if (elDispHeaderOccupancyPill) elDispHeaderOccupancyPill.innerHTML = `<span class="material-symbols-outlined text-[15px] text-primary">home</span> ${roomCalculations.length} Rooms • ${escapeHtml(paxLabel)}`;
 
   if (elKpiElectricRm) elKpiElectricRm.textContent = `RM ${electricAmount.toFixed(2)}`;
   if (elKpiElectricKwh) elKpiElectricKwh.textContent = `${totalKwh.toFixed(0)} kWh`;
   if (elKpiWaterRm) elKpiWaterRm.textContent = `RM ${waterAmount.toFixed(2)}`;
-  if (elKpiWaterPerPax) elKpiWaterPerPax.textContent = `${totalHeadcount} Pax • RM ${round2(waterCostPerPerson).toFixed(2)} / pax`;
-  if (elKpiPrevCarry) elKpiPrevCarry.textContent = `-RM ${prevBalance.toFixed(2)}`;
+  if (elKpiWaterPerPax) elKpiWaterPerPax.textContent = `${result.waterPayerCount} Pax • RM ${round2(waterCostPerPerson).toFixed(2)} / pax`;
+  if (elKpiPrevCarry) elKpiPrevCarry.textContent = prevBalance < 0 ? `+RM ${Math.abs(prevBalance).toFixed(2)}` : `-RM ${prevBalance.toFixed(2)}`;
   if (elDispNetElectric) elDispNetElectric.textContent = `Net: RM ${netElectric.toFixed(2)} (raw: ${rawRate.toFixed(4)})`;
   if (elDispUnitRate) elDispUnitRate.textContent = `RM ${unitRate.toFixed(rateDecimals)}/kWh`;
   if (elKpiRateModeLabel) {
     elKpiRateModeLabel.textContent = rateMode === "manual" ? "Manual Fixed Rate" : (rateMode === "exact" ? "Exact Decimal Rate" : "Ceil / Round Up Active");
   }
-  if (elKpiNextSurplus) elKpiNextSurplus.textContent = `+RM ${nextMonthBalance.toFixed(2)}`;
+  if (elKpiNextSurplus) {
+    elKpiNextSurplus.textContent = formatSignedRm(nextMonthBalance);
+    elKpiNextSurplus.classList.toggle("text-error", nextMonthBalance < 0);
+    elKpiNextSurplus.classList.toggle("text-tertiary", nextMonthBalance >= 0);
+    const note = document.getElementById("kpiNextSurplusNote");
+    if (note) note.textContent = nextMonthBalance < 0 ? "Shortfall added to next bill" : "Credits forward to next bill";
+  }
 
   if (elBannerRateText) elBannerRateText.textContent = `Rate: RM ${unitRate.toFixed(rateDecimals)}/kWh`;
   if (elDispCommonKwh) elDispCommonKwh.textContent = `Common: ${commonKwh.toFixed(0)} kWh / ${totalHeadcount} pax`;
@@ -660,9 +788,12 @@ function recalculate() {
   if (elDispTotalTenants) elDispTotalTenants.textContent = `${totalHeadcount} Active Residents`;
 
   // Render Sub-Meter vs Common Residual Bar
-  renderResidualAllocationBar(roomCalculations, commonKwh, totalKwh, totalHeadcount);
+  renderResidualAllocationBar(roomCalculations, commonKwh, totalKwh, totalHeadcount, result.anyPartial);
 
   // Render Settlement Table Rows with Interactive Paid/Unpaid Status
+  const showAdjCol = tenantRows.some(t => t.extra !== 0);
+  document.querySelectorAll(".adj-col").forEach(el => el.classList.toggle("hidden", !showAdjCol));
+
   elTenantTableBody.innerHTML = "";
   tenantRows.forEach(t => {
     const tr = document.createElement("tr");
@@ -670,13 +801,15 @@ function recalculate() {
     const statusBadge = t.paid
       ? `<button type="button" class="toggle-paid-btn px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-mono text-[11px] font-bold" data-tenant="${escapeHtml(t.tenant)}">Paid ✓</button>`
       : `<button type="button" class="toggle-paid-btn px-2.5 py-0.5 rounded-full bg-surface-container-highest text-primary-dark font-mono text-[11px] font-semibold" data-tenant="${escapeHtml(t.tenant)}">Unpaid</button>`;
+    const note = tenantNoteText(t, cycleDays);
 
     tr.innerHTML = `
-      <td class="py-3 px-3 font-bold text-primary-dark">${escapeHtml(t.tenant)}</td>
+      <td class="py-3 px-3 font-bold text-primary-dark">${escapeHtml(t.tenant)}${note ? `<span class="block text-[10px] font-medium text-amber-800">${escapeHtml(note)}</span>` : ""}</td>
       <td class="py-3 px-2 text-center"><span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-[11px] font-semibold">${escapeHtml(t.room)}</span></td>
       <td class="py-3 px-2 text-right font-mono">RM ${round2(t.common).toFixed(2)}</td>
       <td class="py-3 px-2 text-right font-mono text-primary font-semibold">RM ${round2(t.roomAc).toFixed(2)}</td>
       <td class="py-3 px-2 text-right font-mono text-secondary">RM ${round2(t.water).toFixed(2)}</td>
+      <td class="py-3 px-2 text-right font-mono adj-col ${showAdjCol ? "" : "hidden"}">${t.extra !== 0 ? `${t.extra > 0 ? "+" : "−"}RM ${Math.abs(t.extra).toFixed(2)}` : "–"}</td>
       <td class="py-3 px-3 text-right"><span class="font-mono font-extrabold px-2.5 py-1 rounded bg-amber-100 text-amber-900 border border-amber-300">RM ${round2(t.total).toFixed(2)}</span></td>
       <td class="py-3 px-2 text-center">${statusBadge}</td>
     `;
@@ -695,14 +828,14 @@ function recalculate() {
 
   elDispCollected.textContent = `RM ${totalCollected.toFixed(2)}`;
   elDispActual.textContent = `RM ${actualPayable.toFixed(2)}`;
-  elDispBalance.textContent = `RM ${nextMonthBalance.toFixed(2)}`;
+  elDispBalance.textContent = nextMonthBalance < 0 ? `Short RM ${Math.abs(nextMonthBalance).toFixed(2)}` : `RM ${nextMonthBalance.toFixed(2)}`;
 
   // Update Miniature PDF Preview
   if (elMiniDocPeriod) elMiniDocPeriod.textContent = electricFormattedDate;
   if (elMiniDocRate) elMiniDocRate.textContent = `RM ${unitRate.toFixed(rateDecimals)}/kWh`;
   if (elMiniDocGrid) elMiniDocGrid.textContent = `${totalKwh.toFixed(0)} kWh`;
   if (elMiniDocWater) elMiniDocWater.textContent = `RM ${round2(waterCostPerPerson).toFixed(2)}/pax`;
-  if (elMiniDocBalance) elMiniDocBalance.textContent = `RM ${nextMonthBalance.toFixed(2)}`;
+  if (elMiniDocBalance) elMiniDocBalance.textContent = formatSignedRm(nextMonthBalance);
 
   if (elMiniTenantRows) {
     elMiniTenantRows.innerHTML = "";
@@ -718,32 +851,18 @@ function recalculate() {
     });
   }
 
-  latestSummaryMetrics = {
+  latestSummaryMetrics = Object.assign({}, result, {
     electricPeriod: electricFormattedDate,
     waterPeriod: waterFormattedPeriod,
-    electricAmount,
-    prevBalance,
-    totalKwh,
-    waterAmount,
-    unitRate,
-    rawRate,
-    commonKwh,
-    commonCostPerPerson,
-    waterCostPerPerson,
-    totalHeadcount,
-    roomCalculations,
-    tenantRows,
-    totalCollected,
-    actualPayable,
-    nextMonthBalance
-  };
+    tenantRows
+  });
 
   generateFormattedReport(latestSummaryMetrics);
   if (elWaLivePreviewBox) elWaLivePreviewBox.textContent = latestFormattedReport;
   updateHistoryBadge();
 }
 
-function renderResidualAllocationBar(roomCalculations, commonKwh, totalKwh, totalHeadcount) {
+function renderResidualAllocationBar(roomCalculations, commonKwh, totalKwh, totalHeadcount, byDays = false) {
   if (!elGridAllocationBar || !elGridAllocationLegend) return;
   const colors = ["#0d47a1", "#1976d2", "#42a5f5", "#64b5f6", "#008378"];
   const safeTotal = totalKwh > 0 ? totalKwh : 1;
@@ -751,7 +870,7 @@ function renderResidualAllocationBar(roomCalculations, commonKwh, totalKwh, tota
 
   if (elDispResidualHeader) elDispResidualHeader.textContent = `${commonKwh.toFixed(0)} kWh Unmetered Common`;
   if (elDispResidualFormula) {
-    elDispResidualFormula.textContent = `Residual formula: ${totalKwh.toFixed(0)} kWh (Main Grid) − ${roomSum.toFixed(0)} kWh (Total AC Sub-meters) = ${commonKwh.toFixed(0)} kWh shared equally across ${totalHeadcount} tenants.`;
+    elDispResidualFormula.textContent = `Residual formula: ${totalKwh.toFixed(0)} kWh (Main Grid) − ${roomSum.toFixed(0)} kWh (Total AC Sub-meters) = ${commonKwh.toFixed(0)} kWh shared ${byDays ? "by days stayed" : "equally"} across ${totalHeadcount} tenants.`;
   }
 
   let barsHtml = "";
@@ -774,35 +893,78 @@ function renderResidualAllocationBar(roomCalculations, commonKwh, totalKwh, tota
 
 function generateFormattedReport(data) {
   const roomKwhString = data.roomCalculations.map(r => `${r.kwh.toFixed(0)}`).join(" – ");
+  const rate = data.unitRate.toFixed(2);
+  const prevLabel = data.prevBalance < 0
+    ? `${data.electricAmount.toFixed(2)} + ${Math.abs(data.prevBalance).toFixed(2)} shortfall`
+    : `${data.electricAmount.toFixed(2)} - ${data.prevBalance.toFixed(2)}`;
 
   const lines = [
     `*Electric Bill ${data.electricPeriod}*`,
-    `(RM (${data.electricAmount.toFixed(2)} - ${data.prevBalance.toFixed(2)}) / ${data.totalKwh.toFixed(0)} kWh) = ${data.rawRate.toFixed(4)} ≈ RM ${data.unitRate.toFixed(2)} per kWh\n`,
-    `*Common Usage (${data.totalKwh.toFixed(0)} – ${roomKwhString} = ${data.commonKwh.toFixed(0)} kWh)*`,
-    `(${data.commonKwh.toFixed(0)} kWh × RM${data.unitRate.toFixed(2)}) / ${data.totalHeadcount} = *RM ${round2(data.commonCostPerPerson).toFixed(2)}*\n`,
-    `*Water Bill for ${data.waterPeriod}*`,
-    `RM (${data.waterAmount.toFixed(2)} / ${data.totalHeadcount}) = *RM ${round2(data.waterCostPerPerson).toFixed(2)}*\n`
+    `(RM (${prevLabel}) / ${data.totalKwh.toFixed(0)} kWh) = ${data.rawRate.toFixed(4)} ≈ RM ${rate} per kWh\n`,
+    `*Common Usage (${data.totalKwh.toFixed(0)} – ${roomKwhString} = ${data.commonKwh.toFixed(0)} kWh)*`
   ];
+
+  const poolAdjusted = data.vacantSharedCost > 0 || data.adjustmentsTotal !== 0;
+  if (!poolAdjusted && !data.anyPartial) {
+    lines.push(`(${data.commonKwh.toFixed(0)} kWh × RM${rate}) / ${data.totalHeadcount} = *RM ${round2(data.commonCostPerPerson).toFixed(2)}*\n`);
+  } else {
+    let poolExpr = `${data.commonKwh.toFixed(0)} kWh × RM${rate}`;
+    if (data.vacantSharedCost > 0) poolExpr += ` + RM ${data.vacantSharedCost.toFixed(2)} vacant room`;
+    if (data.adjustmentsTotal > 0) poolExpr += ` − RM ${data.adjustmentsTotal.toFixed(2)} extras paid`;
+    if (data.adjustmentsTotal < 0) poolExpr += ` + RM ${Math.abs(data.adjustmentsTotal).toFixed(2)} credits given`;
+    const shares = data.anyPartial ? `${data.totalWeight.toFixed(2)} full shares (by days stayed)` : `${data.totalHeadcount}`;
+    lines.push(`(${poolExpr}) = RM ${data.commonPool.toFixed(2)} / ${shares} = *RM ${round2(data.commonCostPerPerson).toFixed(2)}* per full share\n`);
+  }
+
+  lines.push(`*Water Bill for ${data.waterPeriod}*`);
+  if (data.anyPartial || data.anyExempt) {
+    lines.push(`RM ${data.waterAmount.toFixed(2)} split across ${data.waterPayerCount} pax${data.anyPartial ? " by days stayed" : ""} = *RM ${round2(data.waterCostPerPerson).toFixed(2)}* per full share\n`);
+  } else {
+    lines.push(`RM (${data.waterAmount.toFixed(2)} / ${data.totalHeadcount}) = *RM ${round2(data.waterCostPerPerson).toFixed(2)}*\n`);
+  }
 
   data.roomCalculations.forEach(r => {
     lines.push(`------*${r.name}*------`);
-    lines.push(`AC Usage: (${r.currMeter.toFixed(0)} - ${r.prevMeter.toFixed(0)}) kWh = ${r.kwh.toFixed(0)} kWh`);
-    lines.push(`(${r.kwh.toFixed(0)} * ${data.unitRate.toFixed(2)}) = RM ${r.roomCost.toFixed(2)} / ${r.tenants.length} ≈ RM ${r.perTenantAc.toFixed(2)} per person\n`);
+    if (r.meterReplaced) {
+      lines.push(`AC Usage (meter replaced): (${(r.oldMeterFinal || 0).toFixed(0)} - ${r.prevMeter.toFixed(0)}) + (${r.currMeter.toFixed(0)} - ${(r.newMeterStart || 0).toFixed(0)}) = ${r.kwh.toFixed(0)} kWh`);
+    } else {
+      lines.push(`AC Usage: (${r.currMeter.toFixed(0)} - ${r.prevMeter.toFixed(0)}) kWh = ${r.kwh.toFixed(0)} kWh`);
+    }
+
+    if (r.vacant) {
+      const payer = r.vacantPolicy === "landlord" ? "paid by Landlord" : "added to common usage";
+      lines.push(`(${r.kwh.toFixed(0)} * ${rate}) = RM ${r.roomCost.toFixed(2)} ➔ vacant room, ${payer}`);
+    } else if (r.weightedSplit) {
+      lines.push(`(${r.kwh.toFixed(0)} * ${rate}) = RM ${r.roomCost.toFixed(2)} split by days stayed\n`);
+    } else {
+      lines.push(`(${r.kwh.toFixed(0)} * ${rate}) = RM ${r.roomCost.toFixed(2)} / ${r.tenants.length} ≈ RM ${r.perTenantAc.toFixed(2)} per person\n`);
+    }
 
     r.tenants.forEach(t => {
       const row = data.tenantRows.find(item => item.tenant === t && item.room === r.name);
       if (row) {
-        lines.push(`${padRight(t, 8)} : RM (${round2(row.common).toFixed(2)} + ${round2(row.roomAc).toFixed(2)} + ${round2(row.water).toFixed(2)}) ≈ *RM ${round2(row.total).toFixed(2)}*`);
+        const extraPart = row.extra !== 0 ? ` ${row.extra > 0 ? "+" : "-"} ${Math.abs(row.extra).toFixed(2)}` : "";
+        const note = tenantNoteText(row, data.cycleDays);
+        lines.push(`${padRight(t, 8)} : RM (${round2(row.common).toFixed(2)} + ${round2(row.roomAc).toFixed(2)} + ${round2(row.water).toFixed(2)}${extraPart}) ≈ *RM ${round2(row.total).toFixed(2)}*${note ? `  _(${note})_` : ""}`);
       }
     });
     lines.push("");
   });
 
+  const landlord = data.tenantRows.find(t => t.isLandlord);
+  if (landlord) {
+    lines.push(`${padRight("Landlord", 8)} : RM ${round2(landlord.total).toFixed(2)} (vacant: ${landlord.room})\n`);
+  }
+
   const sumParts = data.tenantRows.map(t => `${round2(t.total).toFixed(2)}`).join(" + ");
   lines.push(`Total : RM (${sumParts}) = ${data.totalCollected.toFixed(2)}`);
   lines.push(`Actual : RM ${data.actualPayable.toFixed(2)}`);
   lines.push(`Collected : RM ${data.totalCollected.toFixed(2)}`);
-  lines.push(`\n*Balance : RM ${data.nextMonthBalance.toFixed(2)}* ➔ *use for next month bill deduction before calculation.*`);
+  if (data.nextMonthBalance < 0) {
+    lines.push(`\n*Shortfall : RM ${Math.abs(data.nextMonthBalance).toFixed(2)}* ➔ *add to next month bill before calculation.*`);
+  } else {
+    lines.push(`\n*Balance : RM ${data.nextMonthBalance.toFixed(2)}* ➔ *use for next month bill deduction before calculation.*`);
+  }
 
   latestFormattedReport = lines.join("\n");
 }
@@ -876,7 +1038,7 @@ function renderHistoryPage() {
   if (elAvgBill) elAvgBill.textContent = `RM ${avgBill.toFixed(2)}`;
   if (elAvgKwh) elAvgKwh.textContent = `${avgKwh.toFixed(0)} kWh avg`;
   if (elCount) elCount.textContent = `${billHistory.length} Saved`;
-  if (elCarry && latestSummaryMetrics) elCarry.textContent = `+RM ${latestSummaryMetrics.nextMonthBalance.toFixed(2)}`;
+  if (elCarry && latestSummaryMetrics) elCarry.textContent = formatSignedRm(latestSummaryMetrics.nextMonthBalance);
 
   // Peak AC room & Load Bars
   if (latestSummaryMetrics && latestSummaryMetrics.roomCalculations.length > 0) {
@@ -892,7 +1054,7 @@ function renderHistoryPage() {
         return `
           <div>
             <div class="flex justify-between items-baseline mb-1 text-xs">
-              <span class="font-bold text-primary-dark">${escapeHtml(r.name)} (${escapeHtml(r.tenants.join(", "))})</span>
+              <span class="font-bold text-primary-dark">${escapeHtml(r.name)} (${escapeHtml(r.vacant ? "Vacant" : r.tenants.join(", "))})</span>
               <span class="font-mono font-semibold text-primary">${r.kwh.toFixed(0)} kWh <span class="text-on-surface-variant font-normal">(${pct}%)</span></span>
             </div>
             <div class="w-full bg-surface-container-low rounded-full h-2.5 overflow-hidden border border-outline-variant">
@@ -937,7 +1099,7 @@ function renderHistoryPage() {
           <td class="py-3 px-4 font-mono">RM ${(item.waterAmount || 0).toFixed(2)}</td>
           <td class="py-3 px-4 font-mono text-primary font-semibold">RM ${(item.unitRate || 0).toFixed(2)}/kWh</td>
           <td class="py-3 px-4 text-center font-mono">${item.totalHeadcount || 1} Pax</td>
-          <td class="py-3 px-4 font-mono text-tertiary font-bold">+RM ${(item.nextMonthBalance || 0).toFixed(2)}</td>
+          <td class="py-3 px-4 font-mono font-bold ${(item.nextMonthBalance || 0) < 0 ? "text-error" : "text-tertiary"}">${formatSignedRm(item.nextMonthBalance || 0)}</td>
           <td class="py-3 px-4 text-right font-mono font-bold text-primary-dark">RM ${(item.totalCollected || 0).toFixed(2)}</td>
           <td class="py-3 px-4 text-right">
             <div class="inline-flex items-center gap-1">
@@ -1094,7 +1256,9 @@ function renderDirectoryPage() {
   const roomsGrid = document.getElementById("directoryRoomsGrid");
   if (roomsGrid) {
     roomsGrid.innerHTML = data.roomCalculations.map((r, idx) => {
-      const splitRule = r.tenants.length > 1 ? `Equal 1/${r.tenants.length} Shared Room` : "100% Solo Meter";
+      const splitRule = r.vacant
+        ? (r.vacantPolicy === "landlord" ? "Vacant: Landlord pays" : "Vacant: shared by house")
+        : (r.weightedSplit ? "Split by days stayed" : (r.tenants.length > 1 ? `Equal 1/${r.tenants.length} Shared Room` : "100% Solo Meter"));
       return `
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-outline-variant flex flex-col justify-between space-y-4">
           <div class="space-y-3">
@@ -1102,9 +1266,9 @@ function renderDirectoryPage() {
               <div>
                 <span class="px-2 py-0.5 rounded bg-primary-fixed text-primary font-mono text-[11px] font-bold border border-outline-variant">RM-0${idx + 1}</span>
                 <h3 class="font-headline font-bold text-lg text-primary-dark mt-1">${escapeHtml(r.name)}</h3>
-                <p class="text-xs text-on-surface-variant font-medium">${escapeHtml(r.tenants.join(" & "))}</p>
+                <p class="text-xs text-on-surface-variant font-medium">${escapeHtml(r.vacant ? "Vacant" : r.tenants.join(" & "))}</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-primary-dark font-mono text-xs font-bold border border-outline-variant">${r.tenants.length} PAX</span>
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-primary-dark font-mono text-xs font-bold border border-outline-variant">${r.tenantCount} PAX</span>
             </div>
 
             <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant space-y-1">
@@ -1114,7 +1278,7 @@ function renderDirectoryPage() {
               </div>
               <div class="flex items-baseline justify-between pt-1">
                 <span class="text-xs text-on-surface-variant">Meter Reading:</span>
-                <span class="font-mono text-base font-bold text-primary-dark">${r.prevMeter} → ${r.currMeter} kWh</span>
+                <span class="font-mono text-base font-bold text-primary-dark">${r.meterReplaced ? `${r.prevMeter} → ${r.oldMeterFinal} | ${r.newMeterStart} → ${r.currMeter}` : `${r.prevMeter} → ${r.currMeter}`} kWh</span>
               </div>
               <div class="flex justify-between text-[11px] font-mono pt-1 text-tertiary font-semibold">
                 <span>Cycle Usage: +${r.kwh.toFixed(0)} kWh</span>
@@ -1297,12 +1461,14 @@ function rollForwardNextMonth() {
   const currentBalance = latestSummaryMetrics ? latestSummaryMetrics.nextMonthBalance : 0;
   const balanceMsg = currentBalance > 0
     ? `- Previous Balance deduction set to RM ${currentBalance.toFixed(2)}`
-    : `- No balance to carry down (Prev. Balance set to RM 0.00)`;
+    : (currentBalance < 0
+      ? `- Shortfall of RM ${Math.abs(currentBalance).toFixed(2)} will be added to next month's bill`
+      : `- No balance to carry down (Prev. Balance set to RM 0.00)`);
 
-  if (confirm(`Roll forward to next month?\n\n- Current bill will be archived to Bill History\n${balanceMsg}\n- Room Previous Meters updated to current readings\n- New month usage inputs cleared for fresh entry!`)) {
+  if (confirm(`Roll forward to next month?\n\n- Current bill will be archived to Bill History\n${balanceMsg}\n- Room Previous Meters updated to current readings\n- New month usage inputs cleared for fresh entry!\n- Days stayed, extras/credits and meter-replaced flags cleared (water exemptions kept)`)) {
     saveCurrentBillToHistory();
 
-    appState.prevBalance = currentBalance > 0 ? currentBalance.toFixed(2) : "";
+    appState.prevBalance = currentBalance !== 0 ? currentBalance.toFixed(2) : "";
     appState.electricAmount = "";
     appState.waterAmount = "";
     appState.totalKwh = "";
@@ -1312,7 +1478,14 @@ function rollForwardNextMonth() {
         r.prevMeter = r.currMeter;
       }
       r.currMeter = "";
+      // One-off cases don't carry into the next cycle; standing water exemptions do.
+      r.meterReplaced = false;
+      r.oldMeterFinal = "";
+      r.newMeterStart = "";
+      syncAdjustArray(r);
+      r.adjust = r.adjust.map(a => Object.assign(UtilityEngine.emptyAdjust(), { waterExempt: !!a.waterExempt }));
     });
+    openAdjustPanels.clear();
 
     Object.keys(appState.tenantMeta || {}).forEach(k => {
       appState.tenantMeta[k].paid = false;

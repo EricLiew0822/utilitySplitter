@@ -230,10 +230,13 @@
           </div>
           <div>
             <div class="font-mono text-2xl font-bold text-tertiary" id="kpiNextSurplus">+RM 0.26</div>
-            <p class="text-xs text-on-surface-variant mt-1">Credits forward to next bill</p>
+            <p class="text-xs text-on-surface-variant mt-1" id="kpiNextSurplusNote">Credits forward to next bill</p>
           </div>
         </div>
       </section>
+
+      <!-- Data checks & unusual-case notices (filled by app.js) -->
+      <section id="warningsPanel" class="hidden flex flex-col gap-2" aria-live="polite"></section>
 
       <!-- Main Two-Column Calculator Workspace -->
       <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -318,6 +321,20 @@
                   <span class="absolute left-3 font-mono text-xs font-bold text-on-surface-variant">-RM</span>
                   <input type="number" step="0.01" id="prevBalance" placeholder="0.00" class="w-full pl-12 pr-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono font-semibold text-sm text-on-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
                 </div>
+                <span class="text-[10px] text-on-surface-variant">Enter a negative number if last month was short.</span>
+              </div>
+
+              <!-- Billing cycle length (for partial-month stays) -->
+              <div class="flex flex-col gap-1">
+                <label for="cycleDays" class="text-xs font-semibold text-on-surface-variant flex justify-between">
+                  <span>Days in Billing Cycle</span>
+                  <span class="font-mono text-[11px] text-secondary">Partial stays</span>
+                </label>
+                <div class="relative flex items-center">
+                  <input type="number" min="1" max="120" step="1" id="cycleDays" placeholder="30" class="w-full pl-3 pr-14 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono font-semibold text-sm text-on-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
+                  <span class="absolute right-3 font-mono text-xs font-bold text-on-surface-variant">days</span>
+                </div>
+                <span class="text-[10px] text-on-surface-variant">Used when a tenant's "Days stayed" is set.</span>
               </div>
             </div>
 
@@ -425,6 +442,7 @@
                     <th class="py-3 px-2 text-right">Common</th>
                     <th class="py-3 px-2 text-right">Room AC</th>
                     <th class="py-3 px-2 text-right">Water</th>
+                    <th class="py-3 px-2 text-right adj-col hidden">Adj.</th>
                     <th class="py-3 px-3 text-right">Total Payable</th>
                     <th class="py-3 px-2 text-center">Status</th>
                   </tr>
@@ -451,7 +469,7 @@
               </div>
               <div class="p-2.5 rounded-lg bg-white border border-outline-variant flex items-start gap-2 text-xs text-on-surface-variant mt-1">
                 <span class="material-symbols-outlined text-tertiary text-[18px] shrink-0">account_balance_wallet</span>
-                <p><strong>Carryover Balance Rule:</strong> Any rounding surplus collected is automatically deducted from next month's electric bill before calculating the unit rate.</p>
+                <p><strong>Carryover Balance Rule:</strong> Any rounding surplus collected is automatically deducted from next month's electric bill before calculating the unit rate. A shortfall is added to next month's bill instead.</p>
               </div>
             </div>
           </div>
@@ -1183,6 +1201,7 @@
   <!-- External Libraries: html2canvas & Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

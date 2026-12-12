@@ -352,6 +352,7 @@
             <th class="text-center">Common Electricity</th>
             <th class="text-center">Room AC</th>
             <th class="text-center">Water</th>
+            <th class="text-center adj-col" style="display:none">Adj.</th>
             <th class="text-right">Total Payable</th>
           </tr>
         </thead>
@@ -375,7 +376,7 @@
         </div>
       </div>
       <p class="carryover-note">
-        💡 <strong>Balance Carryover Notice:</strong> Any surplus collected (<strong><span id="docBalanceText">RM 0.00</span></strong>) will automatically be deducted from next month's electric bill before calculating the unit rate.
+        💡 <strong>Balance Carryover Notice:</strong> <span id="docBalanceNotice">Any surplus collected (<strong><span id="docBalanceText">RM 0.00</span></strong>) will automatically be deducted from next month's electric bill before calculating the unit rate.</span>
       </p>
     </div>
 
@@ -384,6 +385,7 @@
     </div>
   </div>
 
+  <script src="engine.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem("utility_calculator_user_data");
@@ -399,85 +401,24 @@
       const elecDateStr = formatElectricDate(state.electricDate);
       const waterPeriodStr = formatWaterPeriod(state.waterStartDate, state.waterEndDate);
 
-      const electricAmount = parseFloat(state.electricAmount) || 0;
-      const prevBalance = parseFloat(state.prevBalance) || 0;
-      const totalKwh = parseFloat(state.totalKwh) || 0;
-      const waterAmount = parseFloat(state.waterAmount) || 0;
-      const rateMode = state.rateMode || "ceil";
-      const manualRate = parseFloat(state.manualRate) || 0;
-
-      const netElectric = Math.max(0, electricAmount - prevBalance);
-      const rawRate = totalKwh > 0 ? netElectric / totalKwh : 0;
-      let unitRate = (rateMode === "manual")
-        ? manualRate
-        : (rateMode === "exact" ? rawRate : Math.ceil(rawRate * 100) / 100);
-
-      let totalHeadcount = 0;
-      let totalRoomKwh = 0;
-      const roomCalculations = [];
-
-      (state.rooms || []).forEach((r, idx) => {
-        const prev = (r.prevMeter !== "" && r.prevMeter !== null) ? parseFloat(r.prevMeter) || 0 : 0;
-        const curr = (r.currMeter !== "" && r.currMeter !== null) ? parseFloat(r.currMeter) || 0 : 0;
-        const kwh = Math.max(0, curr - prev);
-        totalRoomKwh += kwh;
-
-        const roomName = (r.name && r.name.trim()) ? r.name.trim() : `Room ${idx + 1}`;
-        const tenantList = (Array.isArray(r.tenants) ? r.tenants : [r.tenants])
-          .map(t => (typeof t === "object" && t !== null ? (t.name || "") : String(t || "")).trim())
-          .filter(Boolean);
-
-        const effectiveTenants = tenantList.length > 0 ? tenantList : [`Tenant ${totalHeadcount + 1}`];
-        totalHeadcount += effectiveTenants.length;
-
-        const roomCost = kwh * unitRate;
-        const perTenantAc = effectiveTenants.length > 0 ? (roomCost / effectiveTenants.length) : 0;
-
-        roomCalculations.push({
-          name: roomName,
-          prevMeter: prev,
-          currMeter: curr,
-          kwh,
-          roomCost,
-          perTenantAc,
-          tenants: effectiveTenants
-        });
-      });
-
-      const commonKwh = Math.max(0, totalKwh - totalRoomKwh);
-      const commonCostPerPerson = totalHeadcount > 0 ? ((commonKwh * unitRate) / totalHeadcount) : 0;
-      const waterCostPerPerson = totalHeadcount > 0 ? (waterAmount / totalHeadcount) : 0;
-
-      const tenantRows = [];
-      roomCalculations.forEach(r => {
-        r.tenants.forEach(t => {
-          const total = commonCostPerPerson + r.perTenantAc + waterCostPerPerson;
-          tenantRows.push({
-            tenant: t,
-            room: r.name,
-            common: commonCostPerPerson,
-            roomAc: r.perTenantAc,
-            water: waterCostPerPerson,
-            total
-          });
-        });
-      });
-
-      const totalCollected = tenantRows.reduce((sum, t) => sum + round2(t.total), 0);
-      const actualPayable = electricAmount + waterAmount;
-      const nextMonthBalance = Math.max(0, totalCollected - actualPayable);
+      const res = UtilityEngine.computeSplit(state);
+      const {
+        electricAmount, prevBalance, totalKwh, waterAmount, rateMode, unitRate, cycleDays,
+        totalHeadcount, commonKwh, commonCostPerPerson, waterCostPerPerson,
+        roomCalculations, tenantRows, totalCollected, actualPayable, nextMonthBalance
+      } = res;
 
       const now = new Date();
       document.getElementById("docGeneratedDate").textContent = `Generated: ${now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`;
       document.getElementById("docElecDate").textContent = elecDateStr;
       document.getElementById("docGrossElec").textContent = `RM ${electricAmount.toFixed(2)}`;
-      document.getElementById("docPrevBalance").textContent = `- RM ${prevBalance.toFixed(2)}`;
+      document.getElementById("docPrevBalance").textContent = prevBalance < 0 ? `+ RM ${Math.abs(prevBalance).toFixed(2)} (shortfall)` : `- RM ${prevBalance.toFixed(2)}`;
       document.getElementById("docTotalKwh").textContent = `${totalKwh.toFixed(0)} kWh`;
       document.getElementById("docUnitRate").textContent = `RM ${unitRate.toFixed(rateMode === "exact" ? 4 : 2)} / kWh`;
 
       document.getElementById("docWaterPeriod").textContent = waterPeriodStr;
       document.getElementById("docWaterAmount").textContent = `RM ${waterAmount.toFixed(2)}`;
-      document.getElementById("docHeadcount").textContent = `${totalHeadcount} Tenants`;
+      document.getElementById("docHeadcount").textContent = res.anyPartial ? `${totalHeadcount} Tenants (${res.totalWeight.toFixed(2)} full shares)` : `${totalHeadcount} Tenants`;
       document.getElementById("docCommonKwh").textContent = `${commonKwh.toFixed(0)} kWh (RM ${commonCostPerPerson.toFixed(2)}/pax)`;
       document.getElementById("docWaterPerPerson").textContent = `RM ${waterCostPerPerson.toFixed(2)} / pax`;
 
@@ -486,26 +427,34 @@
       roomCalculations.forEach(r => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="text-left"><strong>${escapeHtml(r.name)}</strong></td>
+          <td class="text-left"><strong>${escapeHtml(r.name)}</strong>${r.vacant ? " <em>(vacant)</em>" : ""}</td>
           <td class="text-center">${r.prevMeter}</td>
-          <td class="text-center">${r.currMeter}</td>
+          <td class="text-center">${r.meterReplaced ? `${r.oldMeterFinal} (old) / ${r.newMeterStart} → ${r.currMeter} (new)` : r.currMeter}</td>
           <td class="text-center">${r.kwh.toFixed(0)} kWh</td>
           <td class="text-center">RM ${r.roomCost.toFixed(2)}</td>
-          <td class="text-right"><strong>RM ${r.perTenantAc.toFixed(2)}</strong></td>
+          <td class="text-right"><strong>${r.vacant ? (r.vacantPolicy === "landlord" ? "Landlord" : "Shared in common") : (r.weightedSplit ? "By days stayed" : `RM ${r.perTenantAc.toFixed(2)}`)}</strong></td>
         `;
         roomTbody.appendChild(tr);
       });
 
       const tenantTbody = document.getElementById("docTenantTableBody");
       tenantTbody.innerHTML = "";
+      const showAdj = tenantRows.some(t => t.extra !== 0);
+      document.querySelectorAll(".adj-col").forEach(el => { el.style.display = showAdj ? "" : "none"; });
       tenantRows.forEach(t => {
+        const notes = [];
+        if (t.isLandlord) notes.push(t.extraNote);
+        if (t.partial) notes.push(`${t.days}/${cycleDays} days`);
+        if (t.waterExempt && !t.isLandlord) notes.push("no water");
+        if (t.extraNote && !t.isLandlord) notes.push(t.extraNote);
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="text-left"><span class="tenant-badge">${escapeHtml(t.tenant)}</span></td>
+          <td class="text-left"><span class="tenant-badge">${escapeHtml(t.tenant)}</span>${notes.length ? `<br><small>${escapeHtml(notes.join(" · "))}</small>` : ""}</td>
           <td class="text-center">${escapeHtml(t.room)}</td>
           <td class="text-center">RM ${round2(t.common).toFixed(2)}</td>
           <td class="text-center">RM ${round2(t.roomAc).toFixed(2)}</td>
           <td class="text-center">RM ${round2(t.water).toFixed(2)}</td>
+          ${showAdj ? `<td class="text-center">${t.extra !== 0 ? `${t.extra > 0 ? "+" : "−"}RM ${Math.abs(t.extra).toFixed(2)}` : "–"}</td>` : ""}
           <td class="text-right"><span class="amount-badge">RM ${round2(t.total).toFixed(2)}</span></td>
         `;
         tenantTbody.appendChild(tr);
@@ -513,8 +462,12 @@
 
       document.getElementById("docTotalCollected").textContent = `RM ${totalCollected.toFixed(2)}`;
       document.getElementById("docActualPayable").textContent = `RM ${actualPayable.toFixed(2)}`;
-      document.getElementById("docNextBalance").textContent = `RM ${nextMonthBalance.toFixed(2)}`;
-      document.getElementById("docBalanceText").textContent = `RM ${nextMonthBalance.toFixed(2)}`;
+      document.getElementById("docNextBalance").textContent = nextMonthBalance < 0 ? `Short RM ${Math.abs(nextMonthBalance).toFixed(2)}` : `RM ${nextMonthBalance.toFixed(2)}`;
+      if (nextMonthBalance < 0) {
+        document.getElementById("docBalanceNotice").textContent = `This cycle collected RM ${Math.abs(nextMonthBalance).toFixed(2)} less than the bills. The shortfall will be added to next month's electric bill before calculating the unit rate.`;
+      } else {
+        document.getElementById("docBalanceText").textContent = `RM ${nextMonthBalance.toFixed(2)}`;
+      }
     }
 
     function formatElectricDate(dateStr) {
