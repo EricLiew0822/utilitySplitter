@@ -72,6 +72,7 @@ header .nav-tab-btn.active {
   position: fixed;
   bottom: 24px;
   right: 24px;
+  left: auto;
   background: #0d47a1;
   color: #ffffff;
   padding: 12px 20px;
@@ -91,8 +92,50 @@ header .nav-tab-btn.active {
   transform: translateY(0);
 }
 
+/* ===== Phone and tablet layout (below the xl breakpoint, where the bottom tab bar shows) ===== */
+@media (max-width: 1279px) {
+  /* Calculator shows one step at a time: Bill, Rooms or Split */
+  #view-calculator[data-step="bill"] [data-step-panel]:not([data-step-panel~="bill"]),
+  #view-calculator[data-step="rooms"] [data-step-panel]:not([data-step-panel~="rooms"]),
+  #view-calculator[data-step="split"] [data-step-panel]:not([data-step-panel~="split"]) {
+    display: none !important;
+  }
+
+  /* Collapsed room cards show only their header */
+  .room-collapsed .room-body { display: none; }
+  .room-card:not(.room-collapsed) .room-collapsed-summary { display: none; }
+
+  /* Comfortable tap targets (44px minimum) */
+  main button, main select, main a.btn,
+  main input:not([type="checkbox"]):not([type="file"]),
+  .mobile-action-bar button, .mobile-menu button {
+    min-height: 44px;
+  }
+  main input[type="checkbox"] { width: 20px; height: 20px; }
+
+  /* Nothing smaller than 12px */
+  main .text-\[10px\], main .text-\[11px\] { font-size: 12px !important; }
+}
+
+/* iOS Safari zooms in on fields with text under 16px */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+.step-tab[aria-selected="true"] {
+  background: #ffffff;
+  color: #0d47a1;
+  box-shadow: 0 1px 2px rgba(13, 71, 161, 0.12);
+}
+
+.mobile-action-bar { bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+
 @media print {
   .no-print {
     display: none !important;
   }
+}
+@media (max-width: 1279px) {
+  /* Keep toasts above the action bar and tab bar */
+  .toast-popup { bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; text-align: center; }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>House Utility Bill Invoice - Official Statement</title>
+  <title>UtilitySplit · Bill statement</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -287,8 +287,8 @@
 </head>
 <body>
   <div class="print-toolbar">
-    <a href="index.html" class="btn btn-secondary">← Back to Calculator</a>
-    <button onclick="window.print()" class="btn btn-primary">🖨️ Save as PDF / Print</button>
+    <a href="index.html" class="btn btn-secondary">← Back to calculator</a>
+    <button onclick="window.print()" class="btn btn-primary">Print or save as PDF</button>
   </div>
 
   <div class="invoice-paper" id="invoicePaper">
@@ -296,64 +296,64 @@
       <div class="brand-title">
         <img src="favicon.svg" alt="Logo" />
         <div>
-          <h1>Utility Bill Statement</h1>
-          <p>Shared House Electricity &amp; Water Billing</p>
+          <h1>Bill statement</h1>
+          <p>Shared house electricity and water</p>
         </div>
       </div>
       <div class="invoice-meta">
-        <span class="meta-badge">Official Statement</span>
+        <span class="meta-badge">Statement</span>
         <div class="meta-date" id="docGeneratedDate">Generated: -</div>
       </div>
     </div>
 
-    <div class="section-title">1. Utility Invoices &amp; Effective Rate</div>
+    <div class="section-title">1. Bills and rate</div>
     <div class="grid-2">
       <div class="info-card">
-        <div class="info-row"><span>Electric Bill Due Date:</span><strong id="docElecDate">-</strong></div>
-        <div class="info-row"><span>Gross Electric Bill:</span><strong id="docGrossElec">RM 0.00</strong></div>
-        <div class="info-row"><span>Less Prev. Balance:</span><span id="docPrevBalance">- RM 0.00</span></div>
-        <div class="info-row"><span>Total Grid Consumption:</span><span id="docTotalKwh">0 kWh</span></div>
-        <div class="info-row highlight"><span>Effective Electricity Rate:</span><strong id="docUnitRate">RM 0.00 / kWh</strong></div>
+        <div class="info-row"><span>Electric bill due:</span><strong id="docElecDate">-</strong></div>
+        <div class="info-row"><span>Electric bill:</span><strong id="docGrossElec">RM 0.00</strong></div>
+        <div class="info-row"><span>From last month:</span><span id="docPrevBalance">- RM 0.00</span></div>
+        <div class="info-row"><span>Main meter usage:</span><span id="docTotalKwh">0 kWh</span></div>
+        <div class="info-row highlight"><span>Rate:</span><strong id="docUnitRate">RM 0.00 / kWh</strong></div>
       </div>
 
       <div class="info-card">
-        <div class="info-row"><span>Water Bill Period:</span><strong id="docWaterPeriod">-</strong></div>
-        <div class="info-row"><span>Total Water Bill:</span><strong id="docWaterAmount">RM 0.00</strong></div>
-        <div class="info-row"><span>Total House Headcount:</span><strong id="docHeadcount">0 Tenants</strong></div>
-        <div class="info-row"><span>Common Area Electricity:</span><span id="docCommonKwh">0 kWh (RM 0.00/pax)</span></div>
-        <div class="info-row highlight"><span>Water Share Per Tenant:</span><strong id="docWaterPerPerson">RM 0.00 / pax</strong></div>
+        <div class="info-row"><span>Water bill period:</span><strong id="docWaterPeriod">-</strong></div>
+        <div class="info-row"><span>Water bill:</span><strong id="docWaterAmount">RM 0.00</strong></div>
+        <div class="info-row"><span>Tenants:</span><strong id="docHeadcount">0 Tenants</strong></div>
+        <div class="info-row"><span>Shared usage:</span><span id="docCommonKwh">0 kWh (RM 0.00/pax)</span></div>
+        <div class="info-row highlight"><span>Water per tenant:</span><strong id="docWaterPerPerson">RM 0.00 / pax</strong></div>
       </div>
     </div>
 
-    <div class="section-title">2. Room Air-Conditioner Sub-Meters</div>
+    <div class="section-title">2. Room AC meters</div>
     <div class="table-section">
       <table>
         <thead>
           <tr>
             <th class="text-left">Room</th>
-            <th class="text-center">Previous Meter</th>
-            <th class="text-center">Current Meter</th>
-            <th class="text-center">Usage (kWh)</th>
-            <th class="text-center">Total AC Cost</th>
-            <th class="text-right">Per Tenant Share</th>
+            <th class="text-center">Last reading</th>
+            <th class="text-center">This reading</th>
+            <th class="text-center">AC usage</th>
+            <th class="text-center">AC cost</th>
+            <th class="text-right">Each tenant pays</th>
           </tr>
         </thead>
         <tbody id="docRoomTableBody"></tbody>
       </table>
     </div>
 
-    <div class="section-title">3. Individual Tenant Payable Breakdown</div>
+    <div class="section-title">3. Who pays what</div>
     <div class="table-section">
       <table>
         <thead>
           <tr>
-            <th class="text-left">Tenant Name</th>
+            <th class="text-left">Tenant</th>
             <th class="text-center">Room</th>
-            <th class="text-center">Common Electricity</th>
-            <th class="text-center">Room AC</th>
+            <th class="text-center">Shared</th>
+            <th class="text-center">AC</th>
             <th class="text-center">Water</th>
             <th class="text-center adj-col" style="display:none">Adj.</th>
-            <th class="text-right">Total Payable</th>
+            <th class="text-right">Total</th>
           </tr>
         </thead>
         <tbody id="docTenantTableBody"></tbody>
@@ -363,20 +363,20 @@
     <div class="summary-card">
       <div class="summary-grid">
         <div class="summary-item">
-          <div class="summary-label">Total Collected</div>
+          <div class="summary-label">Collected</div>
           <div class="summary-val" id="docTotalCollected">RM 0.00</div>
         </div>
         <div class="summary-item">
-          <div class="summary-label">Actual Incurred</div>
+          <div class="summary-label">Bills</div>
           <div class="summary-val" id="docActualPayable">RM 0.00</div>
         </div>
         <div class="summary-item balance-item">
-          <div class="summary-label">Next Month Carryover</div>
+          <div class="summary-label">Balance</div>
           <div class="summary-val" id="docNextBalance">RM 0.00</div>
         </div>
       </div>
       <p class="carryover-note">
-        💡 <strong>Balance Carryover Notice:</strong> <span id="docBalanceNotice">Any surplus collected (<strong><span id="docBalanceText">RM 0.00</span></strong>) will automatically be deducted from next month's electric bill before calculating the unit rate.</span>
+        <strong>Balance:</strong> <span id="docBalanceNotice">The <strong><span id="docBalanceText">RM 0.00</span></strong> left over will be taken off next month's electric bill before the rate is worked out.</span>
       </p>
     </div>
 
@@ -385,7 +385,7 @@
     </div>
   </div>
 
-  <script src="engine.js"></script>
+  <script src="engine.js?v=3"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem("utility_calculator_user_data");
@@ -418,9 +418,9 @@
 
       document.getElementById("docWaterPeriod").textContent = waterPeriodStr;
       document.getElementById("docWaterAmount").textContent = `RM ${waterAmount.toFixed(2)}`;
-      document.getElementById("docHeadcount").textContent = res.anyPartial ? `${totalHeadcount} Tenants (${res.totalWeight.toFixed(2)} full shares)` : `${totalHeadcount} Tenants`;
-      document.getElementById("docCommonKwh").textContent = `${commonKwh.toFixed(0)} kWh (RM ${commonCostPerPerson.toFixed(2)}/pax)`;
-      document.getElementById("docWaterPerPerson").textContent = `RM ${waterCostPerPerson.toFixed(2)} / pax`;
+      document.getElementById("docHeadcount").textContent = res.anyPartial ? `${totalHeadcount} (${res.totalWeight.toFixed(2)} full shares)` : `${totalHeadcount}`;
+      document.getElementById("docCommonKwh").textContent = `${commonKwh.toFixed(0)} kWh (RM ${commonCostPerPerson.toFixed(2)} each)`;
+      document.getElementById("docWaterPerPerson").textContent = `RM ${waterCostPerPerson.toFixed(2)}`;
 
       const roomTbody = document.getElementById("docRoomTableBody");
       roomTbody.innerHTML = "";
@@ -432,7 +432,7 @@
           <td class="text-center">${r.meterReplaced ? `${r.oldMeterFinal} (old) / ${r.newMeterStart} → ${r.currMeter} (new)` : r.currMeter}</td>
           <td class="text-center">${r.kwh.toFixed(0)} kWh</td>
           <td class="text-center">RM ${r.roomCost.toFixed(2)}</td>
-          <td class="text-right"><strong>${r.vacant ? (r.vacantPolicy === "landlord" ? "Landlord" : "Shared in common") : (r.weightedSplit ? "By days stayed" : `RM ${r.perTenantAc.toFixed(2)}`)}</strong></td>
+          <td class="text-right"><strong>${r.vacant ? (r.vacantPolicy === "landlord" ? "Landlord" : "Shared by everyone") : (r.weightedSplit ? "By days stayed" : `RM ${r.perTenantAc.toFixed(2)}`)}</strong></td>
         `;
         roomTbody.appendChild(tr);
       });
@@ -462,9 +462,9 @@
 
       document.getElementById("docTotalCollected").textContent = `RM ${totalCollected.toFixed(2)}`;
       document.getElementById("docActualPayable").textContent = `RM ${actualPayable.toFixed(2)}`;
-      document.getElementById("docNextBalance").textContent = nextMonthBalance < 0 ? `Short RM ${Math.abs(nextMonthBalance).toFixed(2)}` : `RM ${nextMonthBalance.toFixed(2)}`;
+      document.getElementById("docNextBalance").textContent = nextMonthBalance < 0 ? `RM ${Math.abs(nextMonthBalance).toFixed(2)} short` : `RM ${nextMonthBalance.toFixed(2)} left over`;
       if (nextMonthBalance < 0) {
-        document.getElementById("docBalanceNotice").textContent = `This cycle collected RM ${Math.abs(nextMonthBalance).toFixed(2)} less than the bills. The shortfall will be added to next month's electric bill before calculating the unit rate.`;
+        document.getElementById("docBalanceNotice").textContent = `This month collected RM ${Math.abs(nextMonthBalance).toFixed(2)} less than the bills. The shortfall will be added to next month's electric bill before the rate is worked out.`;
       } else {
         document.getElementById("docBalanceText").textContent = `RM ${nextMonthBalance.toFixed(2)}`;
       }

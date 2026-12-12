@@ -12,7 +12,8 @@ A utility-bill calculator for shared homes. Split electricity, room air-conditio
 - Supports rounded-up, rounded, exact, and manual electricity rates.
 - Saves the current bill and statement history in the browser with `localStorage`.
 - Creates a copyable payment summary and a printable A4 statement.
-- Rolls readings and any calculated balance forward for the next billing period.
+- Starts next month with one tap: readings and any balance move forward.
+- Works on phones: the calculator becomes three short steps (Bill, Rooms, Split) with a share bar at the bottom.
 
 ## How the calculation works
 
@@ -29,9 +30,9 @@ The browser app also handles cases an equal split gets wrong:
 - **Partial-month stays:** set a tenant's days stayed (under **Adjust**) and the days in the billing cycle. Their common, water, and room AC shares scale with the days they stayed.
 - **Replaced or reset meters:** tick *Meter replaced or reset this cycle* on a room and enter the old meter's final reading and the new meter's readings.
 - **Vacant rooms:** leave a room's tenant names empty and choose whether its AC cost is shared by everyone or billed to the landlord.
-- **Extra charges or credits:** add an amount and reason under **Adjust**. Everyone's common share is reduced (or increased) by the same amount, so the house still collects the full bill.
+- **Extra charges or credits:** add an amount and reason under **Adjust**. Everyone's share of shared usage goes down (or up) by the same amount, so the house still collects the full bill.
 - **Water exemptions:** tick *Exempt from water* under **Adjust**.
-- **Shortfalls:** if the house collects less than the bills, the shortfall is shown and *Roll Forward to Next Month* adds it to the next electric bill.
+- **Shortfalls:** if the house collects less than the bills, the shortfall is shown and *Start next month* adds it to the next electric bill.
 
 A warnings panel flags readings that look wrong, such as room sub-meters above the main meter, a meter going backwards, duplicate names, or a shortfall. The Python engine still does the original equal split only.
 

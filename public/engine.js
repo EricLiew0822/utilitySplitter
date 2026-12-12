@@ -97,10 +97,10 @@
     else unitRate = Math.ceil(rawRate * 100) / 100;
 
     if (electricAmount > 0 && totalKwh <= 0) {
-      warn("error", "Total grid usage is 0 kWh, so the electricity rate is RM 0. Enter the main meter kWh from the bill.");
+      warn("error", "Main meter usage is 0 kWh, so the electricity rate is RM 0. Enter the kWh from your TNB bill.");
     }
     if (prevBalance > electricAmount && electricAmount > 0) {
-      warn("warn", `Previous balance (RM ${prevBalance.toFixed(2)}) is larger than the electric bill. Only RM ${electricAmount.toFixed(2)} of it is used this month.`);
+      warn("warn", `Last month's balance (RM ${prevBalance.toFixed(2)}) is larger than the electric bill. Only RM ${electricAmount.toFixed(2)} of it is used this month.`);
     }
 
     // 2. Rooms, tenants and their weights
@@ -114,7 +114,7 @@
       const roomCost = usage.kwh * unitRate;
 
       if (usage.wentBackwards) {
-        warn("warn", `${name}: current reading (${usage.curr}) is lower than previous (${usage.prev}), so usage counts as 0 kWh. If the meter was replaced or reset, tick "Meter replaced" on this room.`);
+        warn("warn", `${name}: current reading (${usage.curr}) is lower than previous (${usage.prev}), so usage counts as 0 kWh. If the meter was replaced or reset, tick "Meter replaced or reset this cycle" on this room.`);
       }
       if (usage.incomplete) {
         warn("warn", `${name}: meter marked as replaced. Enter the old meter's final reading and the new meter's readings; usage counts as 0 kWh until then.`);
@@ -165,7 +165,7 @@
       if (vacant && usage.kwh > 0) {
         warn("info", vacantPolicy === "landlord"
           ? `${name} has no tenant: its AC cost (RM ${roomCost.toFixed(2)}) is billed to the Landlord.`
-          : `${name} has no tenant: its AC cost (RM ${roomCost.toFixed(2)}) is shared across the house with common usage.`);
+          : `${name} has no tenant: its AC cost (RM ${roomCost.toFixed(2)}) is shared by everyone with shared usage.`);
       }
 
       roomCalculations.push({
@@ -204,7 +204,7 @@
       warn("error", "No tenants entered yet. Add at least one tenant name to split the bill.");
     }
     if (totalKwh > 0 && totalRoomKwh > totalKwh) {
-      warn("error", `Room sub-meters add up to ${totalRoomKwh.toFixed(0)} kWh, more than the main grid's ${totalKwh.toFixed(0)} kWh. Common usage is set to 0. Check the meter readings and the bill's kWh.`);
+      warn("error", `Room sub-meters add up to ${totalRoomKwh.toFixed(0)} kWh, more than the main meter's ${totalKwh.toFixed(0)} kWh, so shared usage is set to 0. Check the room readings and the kWh on your TNB bill.`);
     }
 
     // 3. Common pool: unmetered usage + vacant rooms shared + balancing of adjustments
@@ -217,7 +217,7 @@
     const commonPool = commonCost + vacantSharedCost - adjustmentsTotal;
 
     if (commonPool < 0) {
-      warn("info", `Charges entered as adjustments (RM ${adjustmentsTotal.toFixed(2)}) are more than the shared common cost, so some tenants' common share is a credit.`);
+      warn("info", `Charges entered as adjustments (RM ${adjustmentsTotal.toFixed(2)}) are more than the shared usage cost, so some tenants get a credit on their shared share.`);
     }
 
     const commonShares = splitByWeight(commonPool, people, p => p.weight);
@@ -290,7 +290,7 @@
     const nextMonthBalance = round2(totalCollected - actualPayable);
 
     if (nextMonthBalance < 0) {
-      warn("warn", `Collected RM ${totalCollected.toFixed(2)} is RM ${Math.abs(nextMonthBalance).toFixed(2)} short of the bills. "Roll Forward to Next Month" will add this shortfall to the next electric bill.`);
+      warn("warn", `Collected RM ${totalCollected.toFixed(2)} is RM ${Math.abs(nextMonthBalance).toFixed(2)} short of the bills. "Start next month" adds this shortfall to the next electric bill.`);
     }
 
     const fullShareCount = totalWeight > 0 ? totalWeight : totalHeadcount;

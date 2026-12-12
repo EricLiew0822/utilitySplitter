@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>House Utility Bill Calculator | Electricity & Water Splitter</title>
+  <title>UtilitySplit · Split house electricity and water bills</title>
 
   <!-- Brand Icons (Preserved favicon.svg) -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -69,7 +69,7 @@
   </script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body class="bg-background font-sans text-sm text-on-surface antialiased min-h-screen flex flex-col pb-16 xl:pb-0">
 
@@ -83,7 +83,7 @@
           <div class="flex items-center gap-2">
             <span class="font-headline font-bold text-lg text-primary-dark leading-tight tracking-tight">UtilitySplit</span>
           </div>
-          <span class="text-xs text-on-surface-variant font-medium">House Utility Bill Calculator</span>
+          <span class="text-xs text-on-surface-variant font-medium">Split house bills fairly</span>
         </div>
       </a>
 
@@ -91,29 +91,42 @@
       <nav class="hidden xl:flex items-center gap-1 p-1.5 bg-surface-container-low rounded-xl border border-outline-variant">
         <button type="button" data-nav="calculator" class="nav-tab-btn active px-4 py-2 rounded-lg font-semibold text-xs transition-all flex items-center gap-1.5">
           <span class="material-symbols-outlined text-[18px]">calculate</span>
-          <span>Calculator &amp; Splitter</span>
+          <span>Calculator</span>
         </button>
         <button type="button" data-nav="history" class="nav-tab-btn px-4 py-2 rounded-lg font-semibold text-xs text-on-surface-variant hover:text-primary-dark transition-all flex items-center gap-1.5">
           <span class="material-symbols-outlined text-[18px]">analytics</span>
-          <span>Bill History &amp; Trends</span>
+          <span>History</span>
           <span id="navHistoryCount" class="px-1.5 py-0.2 rounded-full bg-white text-primary font-mono text-[10px] border border-outline-variant">0</span>
         </button>
         <button type="button" data-nav="directory" class="nav-tab-btn px-4 py-2 rounded-lg font-semibold text-xs text-on-surface-variant hover:text-primary-dark transition-all flex items-center gap-1.5">
           <span class="material-symbols-outlined text-[18px]">groups</span>
-          <span>Tenant &amp; Room Directory</span>
+          <span>Tenants</span>
         </button>
         <button type="button" data-nav="guide" class="nav-tab-btn px-4 py-2 rounded-lg font-semibold text-xs text-on-surface-variant hover:text-primary-dark transition-all flex items-center gap-1.5">
           <span class="material-symbols-outlined text-[18px]">menu_book</span>
-          <span>How It Works &amp; Guide</span>
+          <span>Guide</span>
         </button>
       </nav>
 
       <!-- Global Quick Actions -->
       <div class="flex items-center gap-2">
-        <button type="button" id="btnHeaderPdf" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition-all font-semibold text-xs shadow-sm" title="Open Official A4 PDF Statement">
+        <button type="button" id="btnHeaderPdf" class="hidden xl:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-outline-variant text-on-surface hover:bg-surface-container-low transition-all font-semibold text-xs shadow-sm" title="Open the PDF statement">
           <span class="material-symbols-outlined text-[18px] text-primary">picture_as_pdf</span>
-          <span class="hidden md:inline">Quick PDF</span>
+          <span>PDF statement</span>
         </button>
+        <div class="relative xl:hidden">
+          <button type="button" id="btnMobileMenu" class="w-11 h-11 inline-flex items-center justify-center rounded-xl bg-white border border-outline-variant text-primary-dark" aria-label="More actions" aria-haspopup="true" aria-expanded="false" aria-controls="mobileMenu">
+            <span class="material-symbols-outlined text-[22px]">more_horiz</span>
+          </button>
+          <div id="mobileMenu" class="mobile-menu hidden absolute right-0 top-12 w-60 bg-white rounded-xl border border-outline-variant shadow-lg py-1.5 z-50" role="menu">
+            <button type="button" role="menuitem" data-menu-action="pdf" class="w-full flex items-center gap-3 px-4 text-sm font-medium text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-[20px] text-primary">picture_as_pdf</span>Download PDF</button>
+            <button type="button" role="menuitem" data-menu-action="image" class="w-full flex items-center gap-3 px-4 text-sm font-medium text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-[20px] text-primary">image</span>Save as image</button>
+            <button type="button" role="menuitem" data-menu-action="history" class="w-full flex items-center gap-3 px-4 text-sm font-medium text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-[20px] text-primary">bookmark_add</span>Save to history</button>
+            <button type="button" role="menuitem" data-menu-action="sample" class="w-full flex items-center gap-3 px-4 text-sm font-medium text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined text-[20px] text-primary">restart_alt</span>Load sample data</button>
+            <div class="my-1 border-t border-outline-variant"></div>
+            <button type="button" role="menuitem" data-menu-action="reset" class="w-full flex items-center gap-3 px-4 text-sm font-medium text-error hover:bg-error-container"><span class="material-symbols-outlined text-[20px]">delete_sweep</span>Clear all values</button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -125,44 +138,60 @@
          PAGE 1: CALCULATOR & SPLITTER
          ===================================================================== -->
     <div id="view-calculator" class="page-view space-y-6">
-      <!-- Cycle Control & Notification Bar -->
-      <section class="bg-surface-container-low border border-outline-variant rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white font-semibold text-xs shadow-sm">
-            <span class="material-symbols-outlined text-[16px]">calendar_month</span>
-            <span id="dispCycleHeader">Billing Cycle: Current Period</span>
-          </div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-primary-dark border border-outline-variant font-mono text-xs font-medium">
-            <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-            Auto-shifts previous readings
-          </span>
-          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-on-surface-variant border border-outline-variant font-medium text-xs" id="dispHeaderOccupancyPill">
-            <span class="material-symbols-outlined text-[15px] text-primary">home</span>
-            3 Rooms • 4 Occupants
-          </span>
+      <!-- Page header -->
+      <section class="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
+        <div>
+          <h1 class="font-headline font-bold text-2xl sm:text-3xl text-primary-dark tracking-tight">Calculator</h1>
+          <p class="text-on-surface-variant text-sm">
+            <span id="dispCycleHeader">Enter this month's bills and readings.</span>
+            <span class="hidden xl:inline"> · </span><span class="hidden xl:inline" id="dispHeaderOccupancyPill">3 rooms · 4 tenants</span>
+          </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnLoadSample" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-on-surface border border-outline-variant hover:bg-surface-container-high transition-all font-semibold text-xs shadow-sm">
+        <div class="hidden xl:flex flex-wrap items-center gap-2">
+          <button type="button" id="btnLoadSample" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white text-on-surface border border-outline-variant hover:bg-surface-container-high transition-all font-semibold text-xs shadow-sm">
             <span class="material-symbols-outlined text-[16px] text-primary">restart_alt</span>
-            <span>Load Sample Data</span>
+            <span>Load sample data</span>
           </button>
-          <button type="button" id="btnResetAll" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-error border border-error-container hover:bg-error-container transition-all font-semibold text-xs shadow-sm">
+          <button type="button" id="btnResetAll" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white text-error border border-error-container hover:bg-error-container transition-all font-semibold text-xs shadow-sm">
             <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
-            <span>Reset All Values</span>
+            <span>Clear all values</span>
           </button>
-          <button type="button" id="btnRollForward" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark transition-all font-semibold text-xs shadow-sm">
+          <button type="button" id="btnRollForward" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark transition-all font-semibold text-xs shadow-sm">
             <span class="material-symbols-outlined text-[16px]">fast_forward</span>
-            <span>Roll Forward to Next Month</span>
+            <span>Start next month</span>
           </button>
         </div>
       </section>
 
+      <!-- Phone/tablet: one summary card + step tabs -->
+      <section class="xl:hidden bg-surface-container-low rounded-2xl p-4 border border-outline-variant" aria-label="Bill summary">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="block text-xs font-semibold text-on-surface-variant">Total to collect</span>
+            <span class="block font-mono text-2xl font-bold text-primary-dark" id="mSumCollected">RM 0.00</span>
+          </div>
+          <div class="text-right">
+            <span class="block text-xs font-semibold text-on-surface-variant">Rate</span>
+            <span class="block font-mono text-base font-bold text-primary" id="mSumRate">RM 0.00/kWh</span>
+          </div>
+        </div>
+        <p class="text-xs text-on-surface-variant mt-1" id="mSumLine">0 tenants · 0 rooms</p>
+      </section>
+
+      <div class="xl:hidden sticky top-[5.25rem] z-40 -mx-1 px-1 py-1 bg-background">
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-container-highest/60 border border-outline-variant" role="tablist" aria-label="Calculator steps">
+          <button type="button" role="tab" class="step-tab rounded-lg text-sm font-semibold text-on-surface-variant" data-step-tab="bill" aria-selected="true" aria-controls="stepBillPanel">1 Bill</button>
+          <button type="button" role="tab" class="step-tab rounded-lg text-sm font-semibold text-on-surface-variant" data-step-tab="rooms" aria-selected="false" aria-controls="stepRoomsPanel">2 Rooms</button>
+          <button type="button" role="tab" class="step-tab rounded-lg text-sm font-semibold text-on-surface-variant" data-step-tab="split" aria-selected="false" aria-controls="stepSplitPanel">3 Split</button>
+        </div>
+      </div>
+
       <!-- 5-Card KPI Metric Ribbon -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <section class="hidden xl:grid xl:grid-cols-5 gap-3.5">
         <!-- Card 1: Total Electric Bill -->
         <div class="bg-white rounded-xl p-4 shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Total Electric Bill</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Electric bill</span>
             <div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-[18px]">bolt</span>
             </div>
@@ -170,7 +199,7 @@
           <div>
             <div class="font-mono text-2xl font-bold text-primary-dark" id="kpiElectricRm">RM 157.15</div>
             <p class="text-xs text-on-surface-variant mt-1">
-              <span class="font-mono font-semibold text-primary" id="kpiElectricKwh">477 kWh</span> total grid
+              <span class="font-mono font-semibold text-primary" id="kpiElectricKwh">477 kWh</span> main meter
             </p>
           </div>
         </div>
@@ -178,21 +207,21 @@
         <!-- Card 2: Total Water Bill -->
         <div class="bg-white rounded-xl p-4 shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Total Water Bill</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Water bill</span>
             <div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-secondary">
               <span class="material-symbols-outlined text-[18px]">water_drop</span>
             </div>
           </div>
           <div>
             <div class="font-mono text-2xl font-bold text-primary-dark" id="kpiWaterRm">RM 7.00</div>
-            <p class="text-xs text-on-surface-variant mt-1" id="kpiWaterPerPax">4 Pax • RM 1.75 / pax</p>
+            <p class="text-xs text-on-surface-variant mt-1" id="kpiWaterPerPax">RM 1.75 each · 4 tenants</p>
           </div>
         </div>
 
         <!-- Card 3: Prev Carryover -->
         <div class="bg-white rounded-xl p-4 shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Prev Carryover</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">From last month</span>
             <div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-on-surface-variant">
               <span class="material-symbols-outlined text-[18px]">history</span>
             </div>
@@ -206,7 +235,7 @@
         <!-- Card 4: Effective Rate -->
         <div class="bg-primary-fixed rounded-xl p-4 shadow-sm border border-secondary-container flex flex-col justify-between">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-primary-dark">Effective Rate</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-primary-dark">Rate</span>
             <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-[18px]">calculate</span>
             </div>
@@ -223,14 +252,14 @@
         <!-- Card 5: Next Carryover Surplus -->
         <div class="bg-white rounded-xl p-4 shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-tertiary">Next Carryover Surplus</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-tertiary">Balance</span>
             <div class="w-8 h-8 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary">
               <span class="material-symbols-outlined text-[18px]">savings</span>
             </div>
           </div>
           <div>
             <div class="font-mono text-2xl font-bold text-tertiary" id="kpiNextSurplus">+RM 0.26</div>
-            <p class="text-xs text-on-surface-variant mt-1" id="kpiNextSurplusNote">Credits forward to next bill</p>
+            <p class="text-xs text-on-surface-variant mt-1" id="kpiNextSurplusNote">Left over for next month</p>
           </div>
         </div>
       </section>
@@ -242,14 +271,14 @@
       <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <!-- LEFT COLUMN: Inputs & Sub-Meters -->
         <div class="xl:col-span-6 flex flex-col gap-6">
-          <!-- STEP 1: Main Utility Bill Details -->
-          <div class="bg-white rounded-2xl p-6 shadow-sm border border-outline-variant">
+          <!-- STEP 1: Bills -->
+          <div id="stepBillPanel" data-step-panel="bill" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-surface-container-high">
               <div class="flex items-center gap-2.5">
                 <span class="step-badge">1</span>
-                <h2 class="font-headline font-bold text-lg text-primary-dark">Main Utility Bill Details</h2>
+                <h2 class="font-headline font-bold text-lg text-primary-dark">Bills</h2>
               </div>
-              <span class="text-xs font-semibold text-primary bg-primary-fixed px-3 py-1 rounded-full border border-outline-variant">Primary Master Bill</span>
+              
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -257,7 +286,7 @@
               <div class="flex flex-col gap-1">
                 <label for="electricDate" class="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
                   <span class="material-symbols-outlined text-[15px] text-primary">event</span>
-                  Electric Bill Due Date
+                  Electric bill due date
                 </label>
                 <input type="date" id="electricDate" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface font-medium text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
@@ -266,7 +295,7 @@
               <div class="flex flex-col gap-1">
                 <label class="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
                   <span class="material-symbols-outlined text-[15px] text-primary">date_range</span>
-                  Water Bill Period
+                  Water bill period
                 </label>
                 <div class="flex items-center gap-1.5">
                   <input type="date" id="waterStartDate" class="w-full px-2.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface font-medium text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
@@ -278,8 +307,8 @@
               <!-- Electric Bill RM -->
               <div class="flex flex-col gap-1">
                 <label for="electricAmount" class="text-xs font-semibold text-on-surface-variant flex justify-between">
-                  <span>Total Electric Bill</span>
-                  <span class="font-mono text-[11px] text-primary">TNB Bill RM</span>
+                  <span>Electric bill</span>
+                  <span class="text-[11px] text-on-surface-variant">From your TNB bill</span>
                 </label>
                 <div class="relative flex items-center">
                   <span class="absolute left-3 font-mono text-xs font-bold text-on-surface-variant">RM</span>
@@ -290,8 +319,8 @@
               <!-- Total Grid Usage kWh -->
               <div class="flex flex-col gap-1">
                 <label for="totalKwh" class="text-xs font-semibold text-on-surface-variant flex justify-between">
-                  <span>Total Grid Usage</span>
-                  <span class="font-mono text-[11px] text-secondary">Main Meter</span>
+                  <span>Main meter usage</span>
+                  <span class="text-[11px] text-on-surface-variant">kWh on your TNB bill</span>
                 </label>
                 <div class="relative flex items-center">
                   <input type="number" step="0.1" id="totalKwh" placeholder="0" class="w-full pl-3 pr-12 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono font-semibold text-sm text-on-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
@@ -302,8 +331,8 @@
               <!-- Total Water Bill RM -->
               <div class="flex flex-col gap-1">
                 <label for="waterAmount" class="text-xs font-semibold text-on-surface-variant flex justify-between">
-                  <span>Total Water Bill</span>
-                  <span class="font-mono text-[11px] text-secondary">Water RM</span>
+                  <span>Water bill</span>
+                  <span class="text-[11px] text-on-surface-variant">From your water bill</span>
                 </label>
                 <div class="relative flex items-center">
                   <span class="absolute left-3 font-mono text-xs font-bold text-on-surface-variant">RM</span>
@@ -314,34 +343,34 @@
               <!-- Prev Balance Deduction RM -->
               <div class="flex flex-col gap-1">
                 <label for="prevBalance" class="text-xs font-semibold text-on-surface-variant flex justify-between">
-                  <span>Prev. Balance Deduction</span>
-                  <span class="font-mono text-[11px] text-tertiary">Auto-deduct</span>
+                  <span>From last month</span>
+                  <span class="text-[11px] text-on-surface-variant">Filled in for you</span>
                 </label>
                 <div class="relative flex items-center">
-                  <span class="absolute left-3 font-mono text-xs font-bold text-on-surface-variant">-RM</span>
-                  <input type="number" step="0.01" id="prevBalance" placeholder="0.00" class="w-full pl-12 pr-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono font-semibold text-sm text-on-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
+                  <span class="absolute left-3 font-mono text-xs font-bold text-on-surface-variant">RM</span>
+                  <input type="number" step="0.01" id="prevBalance" placeholder="0.00" class="w-full pl-10 pr-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono font-semibold text-sm text-on-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
                 </div>
-                <span class="text-[10px] text-on-surface-variant">Enter a negative number if last month was short.</span>
+                <span class="text-[10px] text-on-surface-variant">Money left over is taken off this bill. Enter a negative number if last month was short.</span>
               </div>
 
               <!-- Billing cycle length (for partial-month stays) -->
               <div class="flex flex-col gap-1">
                 <label for="cycleDays" class="text-xs font-semibold text-on-surface-variant flex justify-between">
-                  <span>Days in Billing Cycle</span>
-                  <span class="font-mono text-[11px] text-secondary">Partial stays</span>
+                  <span>Days in billing cycle</span>
+                  <span class="text-[11px] text-on-surface-variant">For part-month stays</span>
                 </label>
                 <div class="relative flex items-center">
                   <input type="number" min="1" max="120" step="1" id="cycleDays" placeholder="30" class="w-full pl-3 pr-14 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono font-semibold text-sm text-on-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
                   <span class="absolute right-3 font-mono text-xs font-bold text-on-surface-variant">days</span>
                 </div>
-                <span class="text-[10px] text-on-surface-variant">Used when a tenant's "Days stayed" is set.</span>
+                <span class="text-[10px] text-on-surface-variant">Used when you set a tenant's days stayed.</span>
               </div>
             </div>
 
             <!-- Rate Strategy Switcher -->
             <div class="mt-5 p-4 rounded-xl bg-surface-container-low border border-outline-variant">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-primary-dark">Rate Calculation Strategy</span>
+                <span class="text-xs font-bold text-primary-dark">How to set the rate</span>
                 <select id="rateMode" class="hidden">
                   <option value="ceil" selected>Ceil</option>
                   <option value="exact">Exact</option>
@@ -351,19 +380,19 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button type="button" data-strategy="ceil" class="strategy-btn bg-primary text-white font-semibold text-xs py-2 px-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-1">
                   <span class="material-symbols-outlined text-[16px]">arrow_circle_up</span>
-                  <span>Ceil / Round Up</span>
+                  <span>Round up</span>
                 </button>
                 <button type="button" data-strategy="exact" class="strategy-btn bg-white text-on-surface-variant font-semibold text-xs py-2 px-3 rounded-lg border border-outline-variant hover:text-primary-dark transition-all">
-                  Exact Decimal Rate
+                  Exact
                 </button>
                 <button type="button" data-strategy="manual" class="strategy-btn bg-white text-on-surface-variant font-semibold text-xs py-2 px-3 rounded-lg border border-outline-variant hover:text-primary-dark transition-all">
-                  Manual Fixed Rate
+                  Fixed rate
                 </button>
               </div>
 
               <!-- Custom Manual Rate Field -->
               <div id="manualRateGroup" class="mt-3 hidden">
-                <label for="manualRate" class="block text-xs font-semibold text-primary-dark mb-1">Custom Fixed Electric Rate (RM / kWh)</label>
+                <label for="manualRate" class="block text-xs font-semibold text-primary-dark mb-1">Fixed rate (RM per kWh)</label>
                 <div class="relative flex items-center">
                   <span class="absolute left-3 font-mono text-xs font-bold text-on-surface-variant">RM</span>
                   <input type="number" step="0.0001" id="manualRate" placeholder="0.33" class="w-full pl-10 pr-14 py-2 rounded-lg bg-white border border-outline-variant font-mono font-semibold text-sm" />
@@ -376,7 +405,7 @@
                 <span class="material-symbols-outlined text-primary text-[18px] shrink-0">info</span>
                 <p class="leading-snug text-on-surface">
                   <span class="font-mono font-bold text-primary" id="bannerRateText">Rate: RM 0.33/kWh</span> •
-                  <span class="text-on-surface-variant" id="dispCommonKwh">Common: 220 kWh / 4 pax</span> =
+                  <span class="text-on-surface-variant" id="dispCommonKwh">Shared usage: 220 kWh ÷ 4 tenants</span> =
                   <strong class="font-mono text-primary-dark" id="dispCommonPerPerson">RM 18.15</strong> each •
                   Water: <strong class="font-mono text-secondary" id="dispWaterPerPerson">RM 1.75</strong> each
                 </p>
@@ -384,16 +413,16 @@
             </div>
           </div>
 
-          <!-- STEP 2: Sub-Meter Readings by Room -->
-          <div class="bg-white rounded-2xl p-6 shadow-sm border border-outline-variant">
+          <!-- STEP 2: Rooms and tenants -->
+          <div id="stepRoomsPanel" data-step-panel="rooms" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-surface-container-high">
               <div class="flex items-center gap-2.5">
                 <span class="step-badge">2</span>
-                <h2 class="font-headline font-bold text-lg text-primary-dark">Rooms, AC Sub-Meters &amp; Tenants</h2>
+                <h2 class="font-headline font-bold text-lg text-primary-dark">Rooms and tenants</h2>
               </div>
-              <button type="button" id="btnAddRoom" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary-fixed text-primary-dark hover:bg-surface-container-highest border border-outline-variant font-bold text-xs transition-all">
+              <button type="button" id="btnAddRoom" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary-fixed text-primary-dark hover:bg-surface-container-highest border border-outline-variant font-bold text-xs transition-all">
                 <span class="material-symbols-outlined text-[16px]">add</span>
-                <span>Add Room</span>
+                <span>Add room</span>
               </button>
             </div>
 
@@ -403,13 +432,13 @@
             <!-- Sub-meter vs Common Grid Residual Bar -->
             <div class="mt-5 p-4 rounded-xl bg-surface-container-low border border-outline-variant flex flex-col gap-2">
               <div class="flex items-center justify-between">
-                <span class="font-headline font-bold text-xs text-primary-dark">Sub-Meter vs. Common Grid Residual</span>
-                <span class="font-mono text-xs font-bold text-primary" id="dispResidualHeader">220 kWh Unmetered Common</span>
+                <span class="font-headline font-bold text-xs text-primary-dark">Where the electricity went</span>
+                <span class="font-mono text-xs font-bold text-primary" id="dispResidualHeader">220 kWh shared</span>
               </div>
               <div id="gridAllocationBar" class="w-full h-3.5 bg-white rounded-full overflow-hidden flex border border-outline-variant"></div>
               <div id="gridAllocationLegend" class="flex flex-wrap items-center gap-3 text-[11px] text-on-surface-variant pt-1"></div>
               <p class="text-[11px] text-on-surface-variant italic" id="dispResidualFormula">
-                Residual formula: 477 kWh (Main Grid) − 257 kWh (Room Sub-meters) = 220 kWh shared equally.
+                Main meter 477 kWh − room meters 257 kWh = 220 kWh, shared equally.
               </p>
             </div>
           </div>
@@ -418,33 +447,34 @@
         <!-- RIGHT COLUMN: Settlement Table & Export Center -->
         <div class="xl:col-span-6 flex flex-col gap-6">
           <!-- STEP 3: Individual Tenant Breakdown Table (Capturable for PNG Export) -->
-          <div id="captureBreakdownCard" class="bg-white rounded-2xl p-6 shadow-sm border border-outline-variant">
+          <div id="captureBreakdownCard" data-step-panel="split" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-surface-container-high flex-wrap gap-2">
               <div class="flex items-center gap-2.5">
                 <span class="step-badge">3</span>
-                <h2 class="font-headline font-bold text-lg text-primary-dark">Individual Settlement Table</h2>
+                <h2 class="font-headline font-bold text-lg text-primary-dark">Who pays what</h2>
               </div>
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold text-tertiary bg-tertiary-fixed px-3 py-1 rounded-full" id="dispTotalTenants">4 Active Residents</span>
+                <span class="text-xs font-semibold text-tertiary bg-tertiary-fixed px-3 py-1 rounded-full" id="dispTotalTenants">4 tenants</span>
                 <button type="button" id="btnSaveHistory" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary-fixed text-primary-dark hover:bg-surface-container-highest border border-outline-variant font-bold text-xs transition-all">
                   <span class="material-symbols-outlined text-[16px]">bookmark_add</span>
-                  <span>Save to History</span>
+                  <span>Save to history</span>
                 </button>
               </div>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-outline-variant">
+            <div id="tenantCardList" class="xl:hidden flex flex-col gap-2.5"></div>
+            <div class="hidden xl:block overflow-x-auto rounded-xl border border-outline-variant">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-surface-container-low text-primary-dark font-mono text-[11px] uppercase tracking-wider border-b border-outline-variant">
                     <th class="py-3 px-3">Tenant</th>
                     <th class="py-3 px-2 text-center">Room</th>
-                    <th class="py-3 px-2 text-right">Common</th>
-                    <th class="py-3 px-2 text-right">Room AC</th>
+                    <th class="py-3 px-2 text-right">Shared</th>
+                    <th class="py-3 px-2 text-right">AC</th>
                     <th class="py-3 px-2 text-right">Water</th>
                     <th class="py-3 px-2 text-right adj-col hidden">Adj.</th>
-                    <th class="py-3 px-3 text-right">Total Payable</th>
-                    <th class="py-3 px-2 text-center">Status</th>
+                    <th class="py-3 px-3 text-right">Total</th>
+                    <th class="py-3 px-2 text-center">Paid</th>
                   </tr>
                 </thead>
                 <tbody id="tenantTableBody" class="divide-y divide-surface-container-high text-xs"></tbody>
@@ -455,33 +485,32 @@
             <div class="mt-4 p-4 rounded-xl bg-surface-container-low border border-outline-variant flex flex-col gap-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span class="text-[11px] font-bold text-on-surface-variant uppercase block">Total Collected</span>
+                  <span class="text-[11px] font-bold text-on-surface-variant uppercase block">Collected</span>
                   <span class="font-mono font-bold text-lg text-primary" id="dispCollected">RM 164.41</span>
                 </div>
                 <div>
-                  <span class="text-[11px] font-bold text-on-surface-variant uppercase block">Actual Incurred</span>
+                  <span class="text-[11px] font-bold text-on-surface-variant uppercase block">Bills</span>
                   <span class="font-mono font-bold text-lg text-on-surface" id="dispActual">RM 164.15</span>
                 </div>
                 <div class="text-right">
-                  <span class="text-[11px] font-bold text-tertiary uppercase block">Next Month Carryover</span>
+                  <span class="text-[11px] font-bold text-tertiary uppercase block">Balance</span>
                   <span class="font-mono font-extrabold text-lg px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300" id="dispBalance">RM 0.26</span>
                 </div>
               </div>
               <div class="p-2.5 rounded-lg bg-white border border-outline-variant flex items-start gap-2 text-xs text-on-surface-variant mt-1">
                 <span class="material-symbols-outlined text-tertiary text-[18px] shrink-0">account_balance_wallet</span>
-                <p><strong>Carryover Balance Rule:</strong> Any rounding surplus collected is automatically deducted from next month's electric bill before calculating the unit rate. A shortfall is added to next month's bill instead.</p>
+                <p><strong>Balance:</strong> Money left over is taken off next month's electric bill before the rate is worked out. A shortfall is added to it instead.</p>
               </div>
             </div>
           </div>
 
-          <!-- STEP 4: Export & House WhatsApp Dispatch -->
-          <div class="bg-white rounded-2xl p-6 shadow-sm border border-outline-variant">
+          <!-- STEP 4: Share the bill -->
+          <div id="stepSplitPanel" data-step-panel="split" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-outline-variant">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-surface-container-high">
               <div class="flex items-center gap-2.5">
                 <span class="step-badge">4</span>
-                <h2 class="font-headline font-bold text-lg text-primary-dark">Export &amp; House WhatsApp Dispatch</h2>
+                <h2 class="font-headline font-bold text-lg text-primary-dark">Share the bill</h2>
               </div>
-              <span class="font-mono text-xs text-primary font-semibold">Ready to Share</span>
             </div>
 
             <!-- Live WhatsApp Formatted Preview Box -->
@@ -489,7 +518,7 @@
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold text-primary-dark flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-[16px] text-primary">chat</span>
-                  WhatsApp Message Preview
+                  Message preview
                 </span>
                 <span class="font-mono text-[11px] text-on-surface-variant" id="miniDocPeriod">Current Period</span>
               </div>
@@ -497,85 +526,91 @@
             </div>
 
             <!-- 4 Action Buttons -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+            <div class="hidden xl:grid grid-cols-2 gap-2.5 mb-4">
               <button type="button" id="btnCopyReport" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-xs shadow-sm transition-all">
                 <span class="material-symbols-outlined text-[18px]">content_copy</span>
-                <span>Copy Formatted Message</span>
+                <span>Copy message</span>
               </button>
               <button type="button" id="btnShareWa" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 font-semibold text-xs shadow-sm transition-all">
                 <span class="material-symbols-outlined text-[18px]">send</span>
-                <span>Direct WhatsApp Share</span>
+                <span>Share on WhatsApp</span>
               </button>
               <button type="button" id="btnOpenPdf" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary-fixed text-primary-dark hover:bg-surface-container-highest border border-outline-variant font-bold text-xs transition-all">
                 <span class="material-symbols-outlined text-[18px] text-primary">picture_as_pdf</span>
-                <span>Export Official A4 PDF</span>
+                <span>Download PDF</span>
               </button>
               <button type="button" id="btnDownloadImg" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary-fixed text-primary-dark hover:bg-surface-container-highest border border-outline-variant font-bold text-xs transition-all">
                 <span class="material-symbols-outlined text-[18px] text-secondary">image</span>
-                <span>Save as Image (PNG)</span>
+                <span>Save as image</span>
               </button>
             </div>
 
             <!-- Interactive Miniature A4 PDF Preview Card -->
-            <div id="pdfPreviewWrapper" class="pdf-preview-wrapper relative rounded-xl p-4 border border-outline-variant bg-white cursor-pointer" title="Click to open full A4 PDF statement in a new tab">
+            <div id="pdfPreviewWrapper" class="pdf-preview-wrapper hidden xl:block relative rounded-xl p-4 border border-outline-variant bg-white cursor-pointer" title="Open the PDF statement in a new tab">
               <div class="pdf-hover-overlay rounded-xl">
                 <span class="px-4 py-2 rounded-lg bg-primary text-white font-bold text-xs shadow-lg flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-                  Click to Open Printable A4 PDF Statement
+                  Open PDF statement
                 </span>
               </div>
               <div class="flex items-center justify-between pb-2 mb-2 border-b border-surface-container-high">
                 <div class="flex items-center gap-2">
                   <img src="favicon.svg" alt="Logo" class="w-7 h-7 rounded" />
                   <div>
-                    <strong class="block text-xs text-primary-dark">Official Utility Bill Statement</strong>
-                    <span class="block text-[10px] text-on-surface-variant" id="miniDocSubPeriod">Click to preview &amp; print A4 PDF</span>
+                    <strong class="block text-xs text-primary-dark">PDF statement</strong>
+                    <span class="block text-[10px] text-on-surface-variant" id="miniDocSubPeriod">Open to print or save</span>
                   </div>
                 </div>
-                <span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-mono text-[10px] font-bold border border-outline-variant">Official PDF</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 bg-surface-container-low rounded-lg border border-outline-variant mb-2 text-[11px]">
                 <div><span class="text-on-surface-variant">Rate:</span> <strong class="block font-mono text-primary-dark" id="miniDocRate">RM 0.33/kWh</strong></div>
-                <div><span class="text-on-surface-variant">Grid:</span> <strong class="block font-mono text-on-surface" id="miniDocGrid">477 kWh</strong></div>
-                <div><span class="text-on-surface-variant">Water:</span> <strong class="block font-mono text-on-surface" id="miniDocWater">RM 1.75/pax</strong></div>
-                <div><span class="text-on-surface-variant">Carryover:</span> <strong class="block font-mono text-tertiary" id="miniDocBalance">RM 0.26</strong></div>
+                <div><span class="text-on-surface-variant">Main meter:</span> <strong class="block font-mono text-on-surface" id="miniDocGrid">477 kWh</strong></div>
+                <div><span class="text-on-surface-variant">Water:</span> <strong class="block font-mono text-on-surface" id="miniDocWater">RM 1.75 each</strong></div>
+                <div><span class="text-on-surface-variant">Balance:</span> <strong class="block font-mono text-tertiary" id="miniDocBalance">RM 0.26</strong></div>
               </div>
               <div id="miniTenantRows" class="divide-y divide-surface-container-high text-xs"></div>
             </div>
           </div>
         </div>
       </section>
+
+      <!-- Phone/tablet: start next month sits at the end of the Split step -->
+      <section data-step-panel="split" class="xl:hidden bg-white rounded-2xl p-5 shadow-sm border border-outline-variant">
+        <h2 class="font-headline font-bold text-lg text-primary-dark">Everyone paid?</h2>
+        <p class="text-sm text-on-surface-variant mt-1">Start next month to save this bill to history and move this month's readings to "Last reading".</p>
+        <button type="button" id="btnMobileRollForward" class="mt-3 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-outline-variant text-primary-dark font-semibold text-sm">
+          <span class="material-symbols-outlined text-[18px]">fast_forward</span>
+          <span>Start next month</span>
+        </button>
+      </section>
+
+      <!-- Space so the action bar never covers content -->
+      <div class="h-20 xl:hidden" aria-hidden="true"></div>
     </div>
 
     <!-- =====================================================================
          PAGE 2: BILL HISTORY & TRENDS
          ===================================================================== -->
     <div id="view-history" class="page-view hidden space-y-6">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <section class="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
         <div>
-          <div class="flex items-center gap-1.5 text-primary font-bold text-xs uppercase tracking-wider mb-1">
-            <span class="material-symbols-outlined text-[16px]">analytics</span>
-            <span>Audit Trail &amp; Consumption Insights</span>
-          </div>
-          <h1 class="font-headline font-bold text-3xl text-primary-dark tracking-tight">Billing History &amp; Trends</h1>
-          <p class="text-on-surface-variant text-sm max-w-2xl">
-            Reconciled multi-tenant utility distribution ledgers, AC sub-meter load records, and browser backup snapshots.
-          </p>
+          <h1 class="font-headline font-bold text-2xl sm:text-3xl text-primary-dark tracking-tight">History</h1>
+          <p class="text-on-surface-variant text-sm">Your saved bills, newest first.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btnSaveCurrentFromHistory" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-xs shadow-sm transition-all">
-            <span class="material-symbols-outlined text-[16px]">bookmark_add</span>
-            <span>Archive Current Calculation</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnSaveCurrentFromHistory" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-sm shadow-sm transition-all">
+            <span class="material-symbols-outlined text-[18px]">bookmark_add</span>
+            <span>Save to history</span>
           </button>
         </div>
-      </div>
+      </section>
 
       <!-- 4 Summary Metric Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Average Monthly Bill</span>
+              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Average monthly bill</span>
               <span class="font-mono text-2xl font-bold text-primary-dark mt-1 block" id="histMetricAvgBill">RM 0.00</span>
             </div>
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
@@ -583,7 +618,7 @@
             </div>
           </div>
           <div class="mt-4 pt-2 border-t border-surface-container-high text-xs text-on-surface-variant flex justify-between">
-            <span>Combined Electric + Water</span>
+            <span>Electric and water</span>
             <span class="font-mono font-semibold text-primary" id="histMetricAvgKwh">0 kWh avg</span>
           </div>
         </div>
@@ -591,39 +626,37 @@
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Tracked Billing Cycles</span>
-              <span class="font-mono text-2xl font-bold text-primary mt-1 block" id="histMetricCount">0 Months</span>
+              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Saved bills</span>
+              <span class="font-mono text-2xl font-bold text-primary mt-1 block" id="histMetricCount">0</span>
             </div>
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-[20px]">calendar_month</span>
             </div>
           </div>
           <div class="mt-4 pt-2 border-t border-surface-container-high text-xs text-on-surface-variant flex justify-between">
-            <span class="font-mono font-semibold text-tertiary">100% RECONCILED</span>
-            <span>Browser LocalStorage</span>
+            <span>Stored in this browser</span>
           </div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Latest Carryover Surplus</span>
-              <span class="font-mono text-2xl font-bold text-tertiary mt-1 block" id="histMetricCarryover">+RM 0.00</span>
+              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Latest balance</span>
+              <span class="font-mono text-2xl font-bold text-tertiary mt-1 block" id="histMetricCarryover">RM 0.00 left over</span>
             </div>
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-[20px]">balance</span>
             </div>
           </div>
           <div class="mt-4 pt-2 border-t border-surface-container-high text-xs text-on-surface-variant flex justify-between">
-            <span class="px-2 py-0.5 bg-primary-fixed text-primary-dark rounded font-mono text-[10px] font-bold">FLOAT SAFE</span>
-            <span>House credit pool</span>
+            <span>Goes to next month's bill</span>
           </div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Peak AC Consumption</span>
+              <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Highest AC use</span>
               <span class="font-headline text-xl font-bold text-primary-dark mt-1 block" id="histMetricPeakRoom">Master</span>
             </div>
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
@@ -632,7 +665,7 @@
           </div>
           <div class="mt-4 pt-2 border-t border-surface-container-high text-xs text-on-surface-variant flex justify-between">
             <span class="font-mono font-semibold text-primary" id="histMetricPeakKwh">0 kWh</span>
-            <span>Current active cycle</span>
+            <span>This month</span>
           </div>
         </div>
       </div>
@@ -643,10 +676,9 @@
         <div class="lg:col-span-8 bg-white p-6 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
-              <h2 class="font-headline font-bold text-lg text-primary-dark">Monthly Cost &amp; Consumption Trajectory</h2>
-              <p class="text-xs text-on-surface-variant">Total utility expenditure (RM) vs. aggregate grid usage (kWh)</p>
+              <h2 class="font-headline font-bold text-lg text-primary-dark">Monthly cost and usage</h2>
+              <p class="text-xs text-on-surface-variant">Total bills (RM) and main meter usage (kWh)</p>
             </div>
-            <span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold self-start">Live Chart</span>
           </div>
           <div class="w-full h-64 relative">
             <canvas id="historyTrendChart"></canvas>
@@ -657,15 +689,15 @@
         <div class="lg:col-span-4 bg-white p-6 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <h2 class="font-headline font-bold text-lg text-primary-dark">Sub-Meter AC Load</h2>
+              <h2 class="font-headline font-bold text-lg text-primary-dark">AC use by room</h2>
               <span class="material-symbols-outlined text-primary">ac_unit</span>
             </div>
-            <p class="text-xs text-on-surface-variant mb-4">Active room AC kWh share across the house</p>
+            <p class="text-xs text-on-surface-variant mb-4">Each room's share of this month's AC use</p>
             <div id="histRoomLoadList" class="flex flex-col gap-4"></div>
           </div>
           <div class="mt-6 p-3 bg-surface-container-low rounded-xl border border-outline-variant flex items-start gap-2 text-xs text-on-surface-variant">
             <span class="material-symbols-outlined text-[18px] text-primary shrink-0">info</span>
-            <p>Common area appliances (fridge, washing machine, lighting) are excluded from sub-meters and divided equally.</p>
+            <p>Shared appliances like the fridge and washing machine aren't on room meters, so their usage is split equally.</p>
           </div>
         </div>
       </div>
@@ -674,13 +706,13 @@
       <div class="bg-white rounded-2xl shadow-sm border border-outline-variant p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="font-headline font-bold text-lg text-primary-dark">Historical Billing Archive</h2>
-            <p class="text-xs text-on-surface-variant">Saved monthly statements with one-click restore or PDF export</p>
+            <h2 class="font-headline font-bold text-lg text-primary-dark">Saved bills</h2>
+            <p class="text-xs text-on-surface-variant">Open a saved bill to view or edit it in the calculator.</p>
           </div>
           <div class="flex items-center gap-2">
             <div class="relative">
               <span class="material-symbols-outlined absolute left-2.5 top-2 text-[18px] text-on-surface-variant">search</span>
-              <input type="text" id="historySearchInput" placeholder="Filter period..." class="pl-8 pr-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant text-xs focus:bg-white focus:outline-none" />
+              <input type="text" id="historySearchInput" placeholder="Search by month" aria-label="Search saved bills" class="pl-8 pr-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant text-xs focus:bg-white focus:outline-none" />
             </div>
           </div>
         </div>
@@ -689,14 +721,14 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-surface-container-low text-primary-dark font-mono text-[11px] uppercase border-b border-outline-variant">
-                <th class="py-3 px-4">Billing Period</th>
-                <th class="py-3 px-4">Electric (RM / kWh)</th>
-                <th class="py-3 px-4">Water (RM)</th>
-                <th class="py-3 px-4">Effective Rate</th>
+                <th class="py-3 px-4">Bill</th>
+                <th class="py-3 px-4">Electric</th>
+                <th class="py-3 px-4">Water</th>
+                <th class="py-3 px-4">Rate</th>
                 <th class="py-3 px-4 text-center">Tenants</th>
-                <th class="py-3 px-4">Carryover Out</th>
-                <th class="py-3 px-4 text-right">Total Collected</th>
-                <th class="py-3 px-4 text-right">Actions</th>
+                <th class="py-3 px-4">Balance</th>
+                <th class="py-3 px-4 text-right">Collected</th>
+                <th class="py-3 px-4 text-right"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody id="historyArchiveTableBody" class="divide-y divide-surface-container-high text-xs"></tbody>
@@ -710,27 +742,27 @@
           <div>
             <div class="flex items-center gap-2 mb-1">
               <span class="material-symbols-outlined text-primary">cloud_sync</span>
-              <h2 class="font-headline font-bold text-lg text-primary-dark">Data Management &amp; Browser Backup</h2>
+              <h2 class="font-headline font-bold text-lg text-primary-dark">Backup</h2>
             </div>
             <p class="text-xs text-on-surface-variant">
-              Download your complete ledger snapshot including meter readings, tenant directory profiles, and saved history as a portable JSON file.
+              Download everything (bills, readings, and tenants) as a file you can restore later.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
               <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant flex flex-col justify-between">
                 <div>
-                  <span class="font-bold text-xs text-primary-dark block">Snapshot Export (JSON)</span>
-                  <p class="text-xs text-on-surface-variant mt-1">Full backup of current state and all archived monthly bills.</p>
+                  <span class="font-bold text-xs text-primary-dark block">Download backup</span>
+                  <p class="text-xs text-on-surface-variant mt-1">All saved bills and this month's bill.</p>
                 </div>
                 <button type="button" id="btnExportHistoryJson" class="mt-4 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark font-semibold text-xs shadow-sm transition-all">
                   <span class="material-symbols-outlined text-[18px]">download</span>
-                  <span>Backup Data (Export JSON)</span>
+                  <span>Download backup</span>
                 </button>
               </div>
 
               <div id="btnImportHistoryJson" class="p-4 rounded-xl bg-surface-container-low border-2 border-dashed border-secondary-container flex flex-col items-center justify-center text-center hover:bg-surface-container-high cursor-pointer transition-all">
                 <span class="material-symbols-outlined text-[28px] text-primary">upload_file</span>
-                <span class="font-bold text-xs text-primary-dark mt-1">Import &amp; Restore JSON</span>
-                <p class="text-[11px] text-on-surface-variant mt-0.5">Click to browse a saved <code class="font-mono">.json</code> backup file</p>
+                <span class="font-bold text-xs text-primary-dark mt-1">Restore from backup</span>
+                <p class="text-[11px] text-on-surface-variant mt-0.5">Choose a saved <code class="font-mono">.json</code> backup file</p>
                 <input type="file" id="inputImportHistoryFile" accept=".json,application/json" class="hidden" />
               </div>
             </div>
@@ -739,12 +771,12 @@
           <div class="mt-6 pt-4 border-t border-surface-container-high flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <span class="font-bold text-xs text-error flex items-center gap-1">
-                <span class="material-symbols-outlined text-[16px]">warning</span> Clear Saved History
+                <span class="material-symbols-outlined text-[16px]">warning</span> Delete saved bills
               </span>
-              <p class="text-xs text-on-surface-variant">Remove all archived monthly statements from this browser.</p>
+              <p class="text-xs text-on-surface-variant">Removes every saved bill from this browser. This can't be undone.</p>
             </div>
             <button type="button" id="btnClearHistory" class="px-4 py-2 rounded-lg bg-error-container text-on-error-container hover:opacity-90 font-semibold text-xs shrink-0">
-              Clear All Saved History
+              Delete saved bills
             </button>
           </div>
         </div>
@@ -754,19 +786,19 @@
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary mb-3">
               <span class="material-symbols-outlined text-[20px]">lock</span>
             </div>
-            <h3 class="font-headline font-bold text-base text-primary-dark">Client-Side Privacy Guarantee</h3>
+            <h3 class="font-headline font-bold text-base text-primary-dark">Your data stays in this browser</h3>
             <p class="text-xs text-on-surface-variant mt-1 leading-relaxed">
-              All billing calculations, sub-meter readings, and tenant ledgers are stored strictly inside your browser's local storage.
+              Bills, readings, and tenant details are saved only in this browser. Nothing is uploaded.
             </p>
             <ul class="space-y-2 mt-4 text-xs text-on-surface-variant">
-              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span> No cloud tracking or account required</li>
-              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span> Instant offline calculation support</li>
-              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span> Portable JSON backup &amp; restore</li>
+              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span> No account needed</li>
+              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span> Works offline</li>
+              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span> Back up and restore anytime</li>
             </ul>
           </div>
           <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant mt-4">
             <div class="flex justify-between text-xs font-mono">
-              <span class="text-on-surface-variant">LocalStorage Used:</span>
+              <span class="text-on-surface-variant">Storage used</span>
               <strong class="text-primary" id="dispStorageQuota">4.2 KB</strong>
             </div>
           </div>
@@ -778,37 +810,29 @@
          PAGE 3: TENANT & ROOM DIRECTORY
          ===================================================================== -->
     <div id="view-directory" class="page-view hidden space-y-6">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <section class="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-primary-fixed text-primary font-mono text-xs font-semibold border border-outline-variant">
-              <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
-              ACTIVE HOUSEHOLD DIRECTORY
-            </span>
-          </div>
-          <h1 class="font-headline font-bold text-3xl text-primary-dark tracking-tight">House Directory &amp; Room Sub-Meter Setup</h1>
-          <p class="text-on-surface-variant text-sm max-w-2xl">
-            Manage rooms, assigned housemates, WhatsApp contact numbers, preferred settlement methods, and monthly payment statuses.
-          </p>
+          <h1 class="font-headline font-bold text-2xl sm:text-3xl text-primary-dark tracking-tight">Tenants</h1>
+          <p class="text-on-surface-variant text-sm">Rooms, contacts, and who's paid.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnDirAddRoom" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-outline-variant text-primary-dark hover:bg-surface-container-low font-semibold text-xs shadow-sm transition-all">
-            <span class="material-symbols-outlined text-[18px] text-primary">meeting_room</span>
-            <span>+ Add New Room</span>
+          <button type="button" id="btnDirAddRoom" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-outline-variant text-primary-dark hover:bg-surface-container-low font-semibold text-sm shadow-sm transition-all">
+            <span class="material-symbols-outlined text-[18px] text-primary">add</span>
+            <span>Add room</span>
           </button>
-          <button type="button" id="btnDirGoCalc" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-xs shadow-sm transition-all">
-            <span class="material-symbols-outlined text-[18px]">calculate</span>
-            <span>Edit Meter Readings</span>
+          <button type="button" id="btnDirGoCalc" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-sm shadow-sm transition-all">
+            <span class="material-symbols-outlined text-[18px]">edit</span>
+            <span>Edit readings</span>
           </button>
         </div>
-      </div>
+      </section>
 
       <!-- 3 Directory Overview KPI Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <span class="font-mono text-xs uppercase text-on-surface-variant">Occupancy Density</span>
+              <span class="font-mono text-xs uppercase text-on-surface-variant">Rooms and tenants</span>
               <div class="font-mono text-2xl font-bold text-primary-dark mt-1" id="dirMetricOccupancy">3 Rooms / 4 Tenants</div>
             </div>
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
@@ -818,7 +842,7 @@
           <div class="mt-4 pt-3 border-t border-surface-container-high flex items-center justify-between">
             <div id="dirAvatarStack" class="flex -space-x-2"></div>
             <span class="font-mono text-xs text-tertiary font-semibold flex items-center gap-1">
-              <span class="material-symbols-outlined text-[15px]">check_circle</span> 100% Assigned
+              
             </span>
           </div>
         </div>
@@ -826,24 +850,24 @@
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <span class="font-mono text-xs uppercase text-on-surface-variant">Dedicated Sub-Meters</span>
-              <div class="font-mono text-2xl font-bold text-primary-dark mt-1" id="dirMetricMeters">3 Online Active</div>
+              <span class="font-mono text-xs uppercase text-on-surface-variant">AC use this month</span>
+              <div class="font-mono text-2xl font-bold text-primary-dark mt-1" id="dirMetricMeters">0 kWh</div>
             </div>
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-[20px]">electric_meter</span>
             </div>
           </div>
           <div class="mt-4 pt-3 border-t border-surface-container-high flex items-center justify-between text-xs text-on-surface-variant">
-            <span>Sub-Metered AC Tracking</span>
-            <span class="font-mono text-primary font-semibold" id="dirMetricTotalAcKwh">0 kWh total AC</span>
+            <span>Room meters</span>
+            <span class="font-mono text-primary font-semibold" id="dirMetricTotalAcKwh">across 0 room meters</span>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <span class="font-mono text-xs uppercase text-on-surface-variant">Collection Status</span>
-              <div class="font-mono text-2xl font-bold text-primary-dark mt-1" id="dirMetricPaidCount">0/4 Paid</div>
+              <span class="font-mono text-xs uppercase text-on-surface-variant">Paid so far</span>
+              <div class="font-mono text-2xl font-bold text-primary-dark mt-1" id="dirMetricPaidCount">0 of 4 paid</div>
             </div>
             <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-[20px]">payments</span>
@@ -862,8 +886,8 @@
       <div class="space-y-3">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <h2 class="font-headline font-bold text-xl text-primary-dark">Room Allocations &amp; Sub-Meters</h2>
-            <span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-mono text-xs font-semibold border border-outline-variant" id="dirZonesBadge">3 zones</span>
+            <h2 class="font-headline font-bold text-xl text-primary-dark">Rooms</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary font-mono text-xs font-semibold border border-outline-variant" id="dirZonesBadge">3 rooms</span>
           </div>
         </div>
         <div id="directoryRoomsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
@@ -873,12 +897,12 @@
       <div class="bg-white rounded-2xl p-6 shadow-sm border border-outline-variant space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="font-headline font-bold text-xl text-primary-dark">Tenant Ledger &amp; Payment Preferences</h2>
-            <p class="text-xs text-on-surface-variant">Click any phone number, settlement method, or status pill below to update your household directory.</p>
+            <h2 class="font-headline font-bold text-xl text-primary-dark">Tenants and payments</h2>
+            <p class="text-xs text-on-surface-variant">Edit a phone number or payment method, or tap the status to mark someone as paid.</p>
           </div>
           <button type="button" id="btnDirBroadcastWa" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-xs shadow-sm transition-all self-start">
             <span class="material-symbols-outlined text-[16px]">send</span>
-            <span>Share to WhatsApp</span>
+            <span>Share on WhatsApp</span>
           </button>
         </div>
 
@@ -886,12 +910,12 @@
           <table class="w-full text-left border-collapse min-w-[720px]">
             <thead>
               <tr class="bg-surface-container-low text-primary-dark font-mono text-[11px] uppercase border-b border-outline-variant">
-                <th class="py-3 px-4">Housemate &amp; Room</th>
-                <th class="py-3 px-3">WhatsApp Contact</th>
-                <th class="py-3 px-3">Settlement Method</th>
-                <th class="py-3 px-3">AC Sub-Meter Share</th>
-                <th class="py-3 px-3 text-right">Current Payable</th>
-                <th class="py-3 px-3 text-center">Payment Status</th>
+                <th class="py-3 px-4">Tenant</th>
+                <th class="py-3 px-3">Phone</th>
+                <th class="py-3 px-3">Pays by</th>
+                <th class="py-3 px-3">AC use</th>
+                <th class="py-3 px-3 text-right">Owes</th>
+                <th class="py-3 px-3 text-center">Paid</th>
               </tr>
             </thead>
             <tbody id="directoryLedgerTableBody" class="divide-y divide-surface-container-high text-xs"></tbody>
@@ -904,32 +928,20 @@
          PAGE 4: HOW IT WORKS & GUIDE
          ===================================================================== -->
     <div id="view-guide" class="page-view hidden space-y-8">
-      <!-- Intro Hero -->
-      <section class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold border border-outline-variant">
-            <span class="material-symbols-outlined text-[16px]">balance</span>
-            ZERO ROOMMATE FRICTION BLUEPRINT
-          </span>
-          <span class="font-mono text-xs text-on-surface-variant">TNB &amp; Water Split Engine</span>
+      <section class="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
+        <div>
+          <h1 class="font-headline font-bold text-2xl sm:text-3xl text-primary-dark tracking-tight">Guide</h1>
+          <p class="text-on-surface-variant text-sm">How the split works, with a sandbox to try your own numbers.</p>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-          <div class="lg:col-span-8 space-y-2">
-            <h1 class="font-headline font-bold text-3xl sm:text-4xl text-primary-dark tracking-tight">Fair Utility Bill Splitting Explained</h1>
-            <p class="text-on-surface-variant text-sm sm:text-base leading-relaxed">
-              Transparent mathematical formulas engineered for households with dedicated bedroom AC sub-meters. Eliminate group chat guesswork, guarantee exact kWh accountability, and keep shared areas equitable.
-            </p>
-          </div>
-          <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-2">
-            <a href="#simulatorSection" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-xs shadow-sm transition-all">
-              <span class="material-symbols-outlined text-[18px]">tune</span>
-              <span>Formula Sandbox</span>
-            </a>
-            <button type="button" id="btnPrintCharter" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-surface-container-low text-primary-dark hover:bg-surface-container-highest border border-outline-variant font-semibold text-xs transition-all">
-              <span class="material-symbols-outlined text-[18px]">print</span>
-              <span>Print House Charter</span>
-            </button>
-          </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="#simulatorSection" class="btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-sm shadow-sm transition-all">
+            <span class="material-symbols-outlined text-[18px]">tune</span>
+            <span>Try the sandbox</span>
+          </a>
+          <button type="button" id="btnPrintCharter" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-outline-variant text-primary-dark hover:bg-surface-container-low font-semibold text-sm shadow-sm transition-all">
+            <span class="material-symbols-outlined text-[18px]">print</span>
+            <span>Print house rules</span>
+          </button>
         </div>
       </section>
 
@@ -938,48 +950,48 @@
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold border border-outline-variant">STEP 01</span>
+              <span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold border border-outline-variant">Step 1</span>
               <span class="material-symbols-outlined text-primary text-[28px]">electric_meter</span>
             </div>
-            <h3 class="font-headline font-bold text-lg text-primary-dark mb-2">Sub-Meter AC Usage</h3>
+            <h3 class="font-headline font-bold text-lg text-primary-dark mb-2">Room AC</h3>
             <p class="text-xs text-on-surface-variant leading-relaxed mb-4">
-              Every room with private air conditioning is recorded at the end of the billing cycle. Occupants pay strictly for the kWh their bedroom draws.
+              Each room's AC meter is read when the bill arrives. The tenants in that room pay for what their AC used.
             </p>
           </div>
           <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs text-primary-dark font-semibold">
-            (Current Meter − Previous Meter) = Room AC kWh
+            This reading − last reading = room AC kWh
           </div>
         </div>
 
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold border border-outline-variant">STEP 02</span>
+              <span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold border border-outline-variant">Step 2</span>
               <span class="material-symbols-outlined text-primary text-[28px]">group_work</span>
             </div>
-            <h3 class="font-headline font-bold text-lg text-primary-dark mb-2">Common Area Share</h3>
+            <h3 class="font-headline font-bold text-lg text-primary-dark mb-2">Shared usage</h3>
             <p class="text-xs text-on-surface-variant leading-relaxed mb-4">
-              Total grid consumption minus all bedroom AC sub-meters equals common area usage (fridge, washing machine, lights, Wi-Fi), split equally across all N tenants.
+              Main meter usage minus every room's AC is shared usage (fridge, washing machine, lights, Wi-Fi). It's split equally among all tenants.
             </p>
           </div>
           <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs text-primary-dark font-semibold">
-            (Total Grid kWh − Σ Room AC kWh) ÷ N Tenants
+            (Main meter kWh − all room AC kWh) ÷ tenants
           </div>
         </div>
 
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold border border-outline-variant">STEP 03</span>
+              <span class="px-3 py-1 rounded-full bg-primary-fixed text-primary-dark font-mono text-xs font-bold border border-outline-variant">Step 3</span>
               <span class="material-symbols-outlined text-primary text-[28px]">currency_exchange</span>
             </div>
-            <h3 class="font-headline font-bold text-lg text-primary-dark mb-2">Rate &amp; Carryover Surplus</h3>
+            <h3 class="font-headline font-bold text-lg text-primary-dark mb-2">Rate and balance</h3>
             <p class="text-xs text-on-surface-variant leading-relaxed mb-4">
-              The effective rate rounds up to the nearest cent (e.g. RM 0.33/kWh) so the bill payer is never shortchanged. Any extra cents roll over to deduct next month's bill.
+              The rate is rounded up to the next sen (for example, RM 0.33/kWh), so whoever pays the bill is never short. The few sen left over come off next month's bill.
             </p>
           </div>
           <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs text-primary-dark font-semibold">
-            ⌈(Electric Bill − Prev Carryover) ÷ Grid kWh⌉
+            ⌈(Electric bill − last month's balance) ÷ main meter kWh⌉
           </div>
         </div>
       </section>
@@ -988,13 +1000,13 @@
       <section id="simulatorSection" class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant space-y-6">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
-            <span class="text-xs font-bold text-primary uppercase">Interactive Sandbox</span>
-            <h2 class="font-headline font-bold text-2xl text-primary-dark">Test Scenarios Without Touching Your Saved Bill</h2>
+            <span class="text-xs font-bold text-primary uppercase">Sandbox</span>
+            <h2 class="font-headline font-bold text-2xl text-primary-dark">Try different numbers</h2>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" data-sim-preset="standard" class="sim-preset-btn px-3 py-1.5 rounded-lg bg-primary text-white font-semibold text-xs">3-Room Standard</button>
-            <button type="button" data-sim-preset="heavy" class="sim-preset-btn px-3 py-1.5 rounded-lg bg-surface-container-low text-primary-dark border border-outline-variant font-semibold text-xs">Summer AC Surge</button>
-            <button type="button" data-sim-preset="away" class="sim-preset-btn px-3 py-1.5 rounded-lg bg-surface-container-low text-primary-dark border border-outline-variant font-semibold text-xs">1 Room 0 kWh AC</button>
+            <button type="button" data-sim-preset="standard" class="sim-preset-btn px-3 py-1.5 rounded-lg bg-primary text-white font-semibold text-xs">Typical month</button>
+            <button type="button" data-sim-preset="heavy" class="sim-preset-btn px-3 py-1.5 rounded-lg bg-surface-container-low text-primary-dark border border-outline-variant font-semibold text-xs">Hot month</button>
+            <button type="button" data-sim-preset="away" class="sim-preset-btn px-3 py-1.5 rounded-lg bg-surface-container-low text-primary-dark border border-outline-variant font-semibold text-xs">One room away</button>
           </div>
         </div>
 
@@ -1002,16 +1014,16 @@
           <div class="lg:col-span-5 p-5 rounded-xl bg-surface-container-low border border-outline-variant space-y-4">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-semibold text-primary-dark block mb-1">Bill Total (RM)</label>
+                <label class="text-xs font-semibold text-primary-dark block mb-1">Electric bill (RM)</label>
                 <input type="number" step="0.01" id="simBillTotal" value="184.50" class="sim-input w-full px-3 py-2 rounded-lg bg-white border border-outline-variant font-mono text-xs font-bold" />
               </div>
               <div>
-                <label class="text-xs font-semibold text-primary-dark block mb-1">Grid Usage (kWh)</label>
+                <label class="text-xs font-semibold text-primary-dark block mb-1">Main meter (kWh)</label>
                 <input type="number" step="1" id="simTotalKwh" value="520" class="sim-input w-full px-3 py-2 rounded-lg bg-white border border-outline-variant font-mono text-xs font-bold" />
               </div>
             </div>
             <div>
-              <label class="text-xs font-semibold text-primary-dark block mb-1">Prior Carryover Credit (RM)</label>
+              <label class="text-xs font-semibold text-primary-dark block mb-1">From last month (RM)</label>
               <input type="number" step="0.01" id="simCarryover" value="0.84" class="sim-input w-full px-3 py-2 rounded-lg bg-white border border-outline-variant font-mono text-xs font-bold" />
             </div>
             <div class="space-y-2 pt-2 border-t border-outline-variant">
@@ -1033,18 +1045,18 @@
           <div class="lg:col-span-7 flex flex-col justify-between gap-4">
             <div class="p-5 rounded-xl bg-surface-container-low border border-outline-variant flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span class="text-xs font-bold uppercase text-on-surface-variant block">Sandbox Effective Rate (Ceil)</span>
+                <span class="text-xs font-bold uppercase text-on-surface-variant block">Rate (rounded up)</span>
                 <span class="font-mono text-2xl font-bold text-primary" id="simOutRateCeil">RM 0.36 / kWh</span>
               </div>
               <div class="text-right">
-                <span class="text-xs text-on-surface-variant block">Raw Unrounded Rate</span>
+                <span class="text-xs text-on-surface-variant block">Exact rate</span>
                 <span class="font-mono text-sm font-semibold text-primary-dark" id="simOutRateRaw">RM 0.35319 / kWh</span>
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div class="p-4 rounded-xl bg-white border border-outline-variant">
-                <span class="font-bold text-xs text-primary-dark block">Room 1 Resident</span>
+                <span class="font-bold text-xs text-primary-dark block">Room 1 tenant</span>
                 <div class="text-xs text-on-surface-variant mt-2 space-y-1 font-mono">
                   <div class="flex justify-between"><span>AC:</span><span id="simOutR1Ac">RM 52.20</span></div>
                   <div class="flex justify-between"><span>Common:</span><span id="simOutR1Com">RM 26.40</span></div>
@@ -1056,7 +1068,7 @@
               </div>
 
               <div class="p-4 rounded-xl bg-white border border-outline-variant">
-                <span class="font-bold text-xs text-primary-dark block">Room 2 Resident</span>
+                <span class="font-bold text-xs text-primary-dark block">Room 2 tenant</span>
                 <div class="text-xs text-on-surface-variant mt-2 space-y-1 font-mono">
                   <div class="flex justify-between"><span>AC:</span><span id="simOutR2Ac">RM 41.40</span></div>
                   <div class="flex justify-between"><span>Common:</span><span id="simOutR2Com">RM 26.40</span></div>
@@ -1068,7 +1080,7 @@
               </div>
 
               <div class="p-4 rounded-xl bg-white border border-outline-variant">
-                <span class="font-bold text-xs text-primary-dark block">Room 3 Resident</span>
+                <span class="font-bold text-xs text-primary-dark block">Room 3 tenant</span>
                 <div class="text-xs text-on-surface-variant mt-2 space-y-1 font-mono">
                   <div class="flex justify-between"><span>AC:</span><span id="simOutR3Ac">RM 14.40</span></div>
                   <div class="flex justify-between"><span>Common:</span><span id="simOutR3Com">RM 26.40</span></div>
@@ -1081,8 +1093,8 @@
             </div>
 
             <div class="p-4 rounded-xl bg-primary-fixed border border-outline-variant flex items-center justify-between">
-              <span class="text-xs font-semibold text-primary-dark">Simulated Collected vs. Net Bill Surplus:</span>
-              <span class="font-mono font-bold text-sm text-tertiary" id="simOutSurplus">+RM 3.54 Carryover</span>
+              <span class="text-xs font-semibold text-primary-dark">Left over after paying the bill</span>
+              <span class="font-mono font-bold text-sm text-tertiary" id="simOutSurplus">RM 3.54 left over</span>
             </div>
           </div>
         </div>
@@ -1091,32 +1103,32 @@
       <!-- FAQ Accordion & House Rules Agreement -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-outline-variant space-y-3">
-          <h3 class="font-headline font-bold text-xl text-primary-dark mb-2">Frequently Asked Roommate Scenarios</h3>
+          <h3 class="font-headline font-bold text-xl text-primary-dark mb-2">Common questions</h3>
           <details class="group p-4 rounded-xl bg-surface-container-low border border-outline-variant" open>
             <summary class="flex items-center justify-between cursor-pointer font-bold text-xs text-primary-dark">
-              <span>What if someone goes on vacation for 2 weeks?</span>
+              <span>What if someone is away for two weeks?</span>
               <span class="material-symbols-outlined text-[18px]">expand_more</span>
             </summary>
             <p class="mt-2 text-xs text-on-surface-variant leading-relaxed">
-              Because bedroom air conditioning is sub-metered, their individual AC reading will register 0 kWh while they are away. Meanwhile, common area expenses (refrigerator running 24/7, Wi-Fi, base water fee) remain shared equally.
+              Their room's AC meter already shows the lower use. For shared usage and water, tap Adjust next to their name and enter the days they stayed, so they pay only for that part of the month.
             </p>
           </details>
           <details class="group p-4 rounded-xl bg-surface-container-low border border-outline-variant">
             <summary class="flex items-center justify-between cursor-pointer font-bold text-xs text-primary-dark">
-              <span>Why is there a carryover balance, and who keeps that change?</span>
+              <span>Why is there a balance, and who keeps it?</span>
               <span class="material-symbols-outlined text-[18px]">expand_more</span>
             </summary>
             <p class="mt-2 text-xs text-on-surface-variant leading-relaxed">
-              Rounding up to the nearest RM 0.01 prevents the bill representative from paying out-of-pocket for fractional cents. The small excess collected stays in the house pool and is automatically deducted from next month's electric bill.
+              The rate is rounded up to the next sen, so whoever pays the bill is never out of pocket. The few sen left over stay with the house and come off next month's electric bill.
             </p>
           </details>
           <details class="group p-4 rounded-xl bg-surface-container-low border border-outline-variant">
             <summary class="flex items-center justify-between cursor-pointer font-bold text-xs text-primary-dark">
-              <span>How are TNB progressive tariff blocks handled?</span>
+              <span>How are TNB's tiered rates handled?</span>
               <span class="material-symbols-outlined text-[18px]">expand_more</span>
             </summary>
             <p class="mt-2 text-xs text-on-surface-variant leading-relaxed">
-              By dividing the net TNB bill by total grid kWh, UtilitySplit derives the exact blended unit rate for that billing cycle so high-AC users pay proportionally for the kWh they consume.
+              Dividing the bill by the main meter's kWh gives one average rate for the month, so everyone pays the same rate for each kWh they use.
             </p>
           </details>
         </div>
@@ -1124,26 +1136,41 @@
         <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-outline-variant flex flex-col justify-between">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-2.5 py-0.5 rounded bg-primary-fixed text-primary-dark font-mono text-xs font-bold">CHARTER TEMPLATE</span>
               <span class="material-symbols-outlined text-primary">assignment</span>
             </div>
-            <h3 class="font-headline font-bold text-xl text-primary-dark">Roommate House Rules Agreement</h3>
+            <h3 class="font-headline font-bold text-xl text-primary-dark">House rules</h3>
             <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant text-xs space-y-2 text-on-surface">
-              <p><strong>1. Sub-Meter Photos:</strong> Room sub-meter readings are recorded on bill issue day and shared in the WhatsApp group.</p>
-              <p><strong>2. 48-Hour Settlement:</strong> UtilitySplit statements are settled via DuitNow / Instant Transfer within 48 hours.</p>
-              <p><strong>3. Common Area Etiquette:</strong> Shared living area fans and lights are switched off when unoccupied.</p>
-              <p><strong>4. Carryover Reserve:</strong> Rounding surplus belongs to the house pool and deducts next month's bill.</p>
+              <p><strong>1. Meter photos:</strong> Room meter readings are taken on the day the bill arrives and shared in the WhatsApp group.</p>
+              <p><strong>2. Pay within 48 hours:</strong> Everyone pays their share by DuitNow or instant transfer within 48 hours.</p>
+              <p><strong>3. Shared spaces:</strong> Fans and lights in shared areas are switched off when no one's there.</p>
+              <p><strong>4. Leftover money:</strong> Anything left over stays with the house and comes off next month's bill.</p>
             </div>
           </div>
           <button type="button" onclick="window.print()" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm">
             <span class="material-symbols-outlined text-[18px]">print</span>
-            <span>Print House Rules Agreement</span>
+            <span>Print house rules</span>
           </button>
         </div>
       </section>
     </div>
 
   </main>
+
+  <!-- ==================== MOBILE ACTION BAR (calculator steps) ==================== -->
+  <div id="mobileActionBar" class="mobile-action-bar xl:hidden fixed left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-outline-variant px-4 py-2.5 no-print">
+    <div class="flex items-center gap-2" data-bar="bill">
+      <button type="button" class="flex-1 rounded-xl bg-primary text-white font-semibold text-sm" data-goto-step="rooms">Next: rooms</button>
+    </div>
+    <div class="hidden flex items-center gap-2" data-bar="rooms">
+      <button type="button" class="px-5 rounded-xl bg-white border border-outline-variant text-primary-dark font-semibold text-sm" data-goto-step="bill">Back</button>
+      <button type="button" class="flex-1 rounded-xl bg-primary text-white font-semibold text-sm" data-goto-step="split">Next: see split</button>
+    </div>
+    <div class="hidden flex items-center gap-2" data-bar="split">
+      <button type="button" id="btnBarPdf" class="w-12 inline-flex items-center justify-center rounded-xl bg-white border border-outline-variant text-primary-dark" aria-label="Download PDF"><span class="material-symbols-outlined text-[20px]">picture_as_pdf</span></button>
+      <button type="button" id="btnBarCopy" class="w-12 inline-flex items-center justify-center rounded-xl bg-white border border-outline-variant text-primary-dark" aria-label="Copy message"><span class="material-symbols-outlined text-[20px]">content_copy</span></button>
+      <button type="button" id="btnBarShare" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm"><span class="material-symbols-outlined text-[18px]">send</span>Share on WhatsApp</button>
+    </div>
+  </div>
 
   <!-- ==================== MOBILE BOTTOM TAB BAR ==================== -->
   <nav class="xl:hidden fixed bottom-0 w-full z-50 bg-white/95 backdrop-blur-xl border-t border-outline-variant shadow-lg no-print">
@@ -1158,7 +1185,7 @@
       </button>
       <button type="button" data-nav="directory" class="nav-tab-btn flex flex-col items-center justify-center w-20 py-1 rounded-xl text-on-surface-variant font-semibold text-[11px]">
         <span class="material-symbols-outlined text-[22px]">groups</span>
-        <span>Directory</span>
+        <span>Tenants</span>
       </button>
       <button type="button" data-nav="guide" class="nav-tab-btn flex flex-col items-center justify-center w-20 py-1 rounded-xl text-on-surface-variant font-semibold text-[11px]">
         <span class="material-symbols-outlined text-[22px]">menu_book</span>
@@ -1172,9 +1199,9 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
       <div class="flex items-center gap-2">
         <img src="favicon.svg" alt="Logo" class="w-5 h-5 rounded" />
-        <span><strong>UtilitySplit</strong> — House Utility Bill Calculator with Sub-Meters &amp; Carryover</span>
+        <span><strong>UtilitySplit</strong> · Split house electricity and water bills fairly</span>
       </div>
-      <span>Data stays locally in your browser. Free &amp; open source.</span>
+      <span>Your data stays in this browser. Free and open source.</span>
     </div>
   </footer>
 
@@ -1182,26 +1209,26 @@
   <div class="hidden print:block p-8 bg-white text-black">
     <div class="border-b-2 border-black pb-4 mb-4 flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold">UtilitySplit — House Utility Rules &amp; Agreement</h1>
-        <p class="text-sm text-gray-600">Fair Roommate Co-Living Charter &amp; Sub-Meter Operating Procedure</p>
+        <h1 class="text-2xl font-bold">UtilitySplit house rules</h1>
+        <p class="text-sm text-gray-600">How we split electricity and water</p>
       </div>
       <img src="favicon.svg" alt="Logo" class="w-12 h-12" />
     </div>
     <div class="space-y-4 text-sm leading-relaxed">
-      <p><strong>Article 1: Sub-Meter Accountability.</strong> Each bedroom equipped with an electric sub-meter accepts full liability for kWh recorded between the start and end of the billing cycle.</p>
-      <p><strong>Article 2: Shared Common Allocation.</strong> Common grid consumption is defined as Master TNB Bill kWh minus the sum of all bedroom sub-meters, divided equally among all active house residents.</p>
-      <p><strong>Article 3: Effective Unit Rate.</strong> The unit rate equals Net Electric Bill (Gross Bill minus prior carryover surplus) divided by Total Grid kWh, rounded up to the nearest RM 0.01.</p>
-      <p><strong>Article 4: Carryover Reserve.</strong> Any rounding surplus collected belongs to the house reserve and is automatically deducted from the following month's electric bill.</p>
+      <p><strong>1. Room AC.</strong> The tenants in each room with an AC meter pay for the kWh it records during the billing cycle.</p>
+      <p><strong>2. Shared usage.</strong> The main meter's kWh minus all room AC meters is shared usage, split equally among all tenants.</p>
+      <p><strong>3. Rate.</strong> The rate is the electric bill (less last month's balance) divided by the main meter's kWh, rounded up to the next sen.</p>
+      <p><strong>4. Balance.</strong> Money left over stays with the house and comes off next month's electric bill. A shortfall is added to it.</p>
     </div>
   </div>
 
   <!-- Toast Popup -->
-  <div id="toast" class="toast-popup no-print">Copied to clipboard!</div>
+  <div id="toast" class="toast-popup no-print" role="status" aria-live="polite"></div>
 
   <!-- External Libraries: html2canvas & Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="engine.js"></script>
-  <script src="app.js"></script>
+  <script src="engine.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
